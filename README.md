@@ -122,3 +122,12 @@ En la vista **Reverso** (o Capas), la batería y el chip de control tienen un co
 sus coordenadas X/Y en el panel. La posición se guarda por tipo de pieza, entra al deshacer/rehacer, las pistas la siguen
 y el pedido para KiCad la lleva como `posicion_mm` (Copper la respeta). «Posición automática» la devuelve. Las revisiones
 bloquean si quedan fuera de la placa y avisan si el chip queda encima de la batería.
+
+## Elevador de voltaje TPS61220
+
+Si la pila no alcanza el voltaje del circuito (LR1130, SR1130 y SR421SW, de 1,5–1,55 V), se agrega en forma automática un
+elevador **TPS61220** (TI, LCSC C15421: entrada desde 0,7 V, 5,5 µA en reposo) con salida elegible de **2,0 V** (por
+defecto, mínimo consumo para el ATtiny10), 2,1 V o 2,2 V (más margen para LEDs rojos). El divisor se calcula con
+Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ), con bobina de 4,7 µH y condensadores de
+10 µF. La autonomía y el pico de corriente se calculan del lado de la pila con 80 % de eficiencia. Se puede desactivar
+(«Nunca») y el pedido para KiCad lo describe en `energia.elevador`.

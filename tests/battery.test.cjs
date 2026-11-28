@@ -29,6 +29,7 @@ module.exports = async function (t) {
 
     // SR421SW con portapilas THT 2995: pieza, taladros y avisos
     await page.selectOption('#selBatt', 'sr421'); await page.selectOption('#selHolder', 'k2995');
+    await page.evaluate(() => { S.boost = 'off'; render(); }); // sin elevador: la pila de 1,55 V sola no alcanza
     const r = await page.evaluate(() => { const bt = D.parts.find((p) => p.kind === 'bat'); const pads = collectPads(D).filter((p) => p.drill && Math.hypot(p.x - bt.x, p.y - bt.y) < 6);
       return { fp: bt.fp, drills: pads.length, crit: D.warns.filter((w) => w.lv === 'crit').map((w) => w.t), info: D.warns.map((w) => w.t).filter((t) => /aproximada/.test(t)), ped: JSON.parse(makePedido()) }; });
     t.ok(/2995/.test(r.fp), 'batt_fp: la pieza usa el portapilas elegido (' + r.fp + ')');
@@ -39,7 +40,7 @@ module.exports = async function (t) {
     t.ok(validate(r.ped), 'batt_pedido: cumple el esquema — ' + JSON.stringify(validate.errors && validate.errors.slice(0, 2)));
 
     // CR1130 alimenta bien un LED 0603 rojo a 2 mA
-    const ok = await page.evaluate(() => { S.battery = 'cr1130'; S.comps = S.comps.filter((c) => c.kind === 'led'); S.comps.forEach((c) => { c.pkg = 's0603'; c.mA = 2; c.color = 'rojo'; }); render(); return { crit: D.warns.filter((w) => w.lv === 'crit').map((w) => w.t), v: D.B.v, holder: D.parts.find((p) => p.kind === 'bat').fp }; });
+    const ok = await page.evaluate(() => { S.boost = 'auto'; S.battery = 'cr1130'; S.comps = S.comps.filter((c) => c.kind === 'led'); S.comps.forEach((c) => { c.pkg = 's0603'; c.mA = 2; c.color = 'rojo'; }); render(); return { crit: D.warns.filter((w) => w.lv === 'crit').map((w) => w.t), v: D.B.v, holder: D.parts.find((p) => p.kind === 'bat').fp }; });
     t.eq(ok.crit, [], 'batt_cr1130: sin bloqueos con LEDs 0603 rojos a 2 mA');
     t.eq(errors.length, 0, 'sin errores de página: ' + errors.join(' | '));
   } finally {

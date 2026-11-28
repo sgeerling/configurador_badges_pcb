@@ -88,6 +88,14 @@ antes de colocarlo.
 
 Verificar cada pieza con `parts_get` (stock JLC y clase) antes de colocarla; si no hay stock, `parts_alternatives`.
 
+### Elevador (`energia.elevador`)
+
+Si viene, la pila no alcanza para el circuito (p. ej. SR421SW de 1,55 V con un ATtiny10). Bloque TPS61220DCKR (C15421,
+SC-70-6; 1 VIN, 2 FB, 3 GND, 4 VOUT, 5 L, 6 EN): pila (`+BATT`) → VIN y 10 µF a GND; bobina 4,7 µH entre VIN y L
+(Isat ≥ 0,4 A); VOUT → red `VSYS` con 10 µF a GND; divisor R1 = `r_superior_ohm` (VOUT–FB) y R2 = `r_inferior_ohm`
+(FB–GND), que da `vout_v` = 0,5 V × (1 + R1/R2); EN a VIN. El MCU y los LEDs se alimentan de `VSYS`. Colocar bobina,
+condensadores y divisor pegados al chip (el divisor junto a su GND).
+
 ## Microcontroladores (`control.mcu`)
 
 Patas por número del encapsulado. Tras `place`, confirmar nombres con `sch_read` (los símbolos importados de EasyEDA usan nombres tipo `PA1`, los de KiCad `PA1/…`).

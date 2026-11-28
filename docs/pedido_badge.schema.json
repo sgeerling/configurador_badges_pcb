@@ -324,6 +324,45 @@
               ]
             }
           }
+        },
+        "elevador": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Elevador TPS61220 cuando la pila no alcanza (p. ej. 1,55 V): VIN←pila, VOUT→riel del circuito, FB con divisor R1 (VOUT–FB) / R2 (FB–GND), EN a VIN.",
+          "properties": {
+            "chip": {
+              "const": "TPS61220"
+            },
+            "mpn": {
+              "type": "string"
+            },
+            "lcsc": {
+              "type": "string"
+            },
+            "vout_v": {
+              "type": "number"
+            },
+            "r_superior_ohm": {
+              "type": "number"
+            },
+            "r_inferior_ohm": {
+              "type": "number"
+            },
+            "inductor_uh": {
+              "type": "number"
+            },
+            "c_entrada_uf": {
+              "type": "number"
+            },
+            "c_salida_uf": {
+              "type": "number"
+            },
+            "vin_v": {
+              "type": "number"
+            }
+          }
         }
       }
     },
