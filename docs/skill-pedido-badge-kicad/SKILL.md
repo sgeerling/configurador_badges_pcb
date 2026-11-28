@@ -29,6 +29,11 @@ Nombrar las redes como `senales[].nombre`; alimentación `+BATT` (o `+3V3` si ha
 
 - LED `control: "mcu"`: pata → resistencia (`funcion.resistencia_ohm`, 0603) → ánodo; cátodo a GND.
 - LED `control: "fijo"`: `+BATT`/`VSYS` → resistencia → LED → GND.
+- LED con `funcion.driver: "AO3400A"` (más de 20 mA): la pata del MCU → 100 Ω → compuerta del AO3400A (C20917), 100 kΩ
+  compuerta-GND; `+BATT`/`VSYS` → resistencia → LED → drenador; source a GND. La resistencia va en el encapsulado
+  `funcion.resistencia_encapsulado` (potencia). Usar `funcion.corriente_ma` y `funcion.voltaje_v` del pedido.
+- LED 3030 (XINGLIGHT XL-3030, `lcsc` C2843891 de 3 V o C2843890 de 6 V): KiCad no trae su huella; importarla con
+  `parts_import(lcsc=…)`. Dejar cobre alrededor de sus pads para disipar.
 - `datos_rgb`: pata → DIN del primer WS2812B-2020; encadenar DOUT→DIN; 100 nF por LED.
 - `entrada_tactil`: pata → 1 kΩ → pad de toque (huella `TestPoint_Pad_D4.0mm`); en CH32V003 usar una pata con ADC/TOUCHKEY.
 - `boton`: pata con pull-up interno → pulsador → GND.

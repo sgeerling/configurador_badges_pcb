@@ -96,3 +96,13 @@ no hay ventanas genéricas. Los LEDs se
 colocan a mano, exactamente donde se toca el dibujo. Las revisiones avisan si un LED del reverso
 no tiene ventana, si una pista o una pieza del reverso queda detrás, o si la ventana pisa una zona termocrómica.
 Gerber, script de KiCad (áreas prohibidas + aberturas de máscara), JSON y pedido (`ventanas`) incluyen las ventanas.
+
+## Luces LED
+
+Encapsulados: SMD 0402, 0603, 0805, 1206 y 3030 (alta potencia, 1 W) y THT de 3, 5 y 10 mm. Cada LED elige su
+**voltaje** (según el color o un valor fijo; el 3030 en versión de 3 V o 6 V) y su **corriente**, limitada al máximo de
+su encapsulado (0402: 10 mA, 0603: 20 mA, 0805: 25 mA, 1206: 30 mA, THT 3/5 mm: 20 mA, 10 mm: 30 mA, 3030: 350 mA a
+3 V o 150 mA a 6 V). Con eso se calculan la resistencia (y su encapsulado según la potencia), el consumo y la
+autonomía. Sobre 20 mA el microcontrolador enciende el LED con un MOSFET AO3400A. Las revisiones avisan si la batería no
+alcanza el voltaje del LED o su corriente. El pedido para KiCad lleva el código LCSC cuando hay una pieza con stock
+en JLC (0603/0805 rojo, 0603 blanco, 0805 verde, 1206 rojo, 3030 blanco XINGLIGHT XL-3030).

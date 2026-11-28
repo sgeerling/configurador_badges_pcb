@@ -402,12 +402,29 @@ const PRODUCTS={
   aro:{label:'Aros',min:14,max:40,def:28,thick:0.8,mounts:[{id:'gancho',label:'Gancho de aro (agujero 1,2 mm)',g:0.3},{id:'argolla',label:'Argolla de 6 mm (agujero 1,6 mm)',g:0.25},{id:'ninguna',label:'Sin sujeción extra',g:0}]}
 };
 const LED_PKGS={
-  tht3:{label:'LED 3 mm (patitas)',fp:'LED_THT:LED_D3.0mm',d:3,mA:3,g:0.22,tht:true},
-  tht5:{label:'LED 5 mm (patitas)',fp:'LED_THT:LED_D5.0mm',d:5,mA:3,g:0.35,tht:true},
-  s0805:{label:'LED SMD 0805',fp:'LED_SMD:LED_0805_2012Metric',w:2.0,h:1.25,mA:2,g:0.01},
-  s1206:{label:'LED SMD 1206',fp:'LED_SMD:LED_1206_3216Metric',w:3.2,h:1.6,mA:2,g:0.02},
-  inv1206:{label:'LED 1206 montaje inverso',fp:'LED_SMD:LED_1206_3216Metric',w:3.2,h:1.6,mA:5,g:0.02,backOnly:true}
+  s0402:{label:'SMD 0402 (1,0 × 0,5 mm)',fp:'LED_SMD:LED_0402_1005Metric',w:1.0,h:0.5,mA:2,mAmax:10,g:0.005,pad:[0.6,0.6,0.51]},
+  s0603:{label:'SMD 0603 (1,6 × 0,8 mm)',fp:'LED_SMD:LED_0603_1608Metric',w:1.6,h:0.8,mA:2,mAmax:20,g:0.008,pad:[0.8,0.95,0.79]},
+  s0805:{label:'SMD 0805 (2,0 × 1,25 mm)',fp:'LED_SMD:LED_0805_2012Metric',w:2.0,h:1.25,mA:2,mAmax:25,g:0.01,pad:[1.0,1.4,0.95]},
+  s1206:{label:'SMD 1206 (3,2 × 1,6 mm)',fp:'LED_SMD:LED_1206_3216Metric',w:3.2,h:1.6,mA:2,mAmax:30,g:0.02,pad:[1.15,1.8,1.475]},
+  /* 3030 de 1 W: XINGLIGHT XL-3030 (KiCad no trae su huella: se importa de EasyEDA con su código LCSC) */
+  s3030:{label:'SMD 3030 alta potencia (3,0 × 3,0 mm, 1 W)',fp:'copper-lcsc:LED-SMD_L3.0-W3.0-LS3.2-XL-3030UWC-1W-3V_1',w:3.0,h:3.0,mA:60,mAmax:350,g:0.03,pad:[1.0,2.6,1.1],
+    vfs:{'3':{v:3.2,max:350,lcsc:'C2843891',mpn:'XL-3030UWC-1W-3V',label:'3 V (3,2 V típ.) · hasta 350 mA'},'6':{v:6.2,max:150,lcsc:'C2843890',mpn:'XL-3030UWC-1W-6V',label:'6 V (6,2 V típ.) · hasta 150 mA'}}},
+  tht3:{label:'THT 3 mm (patitas)',fp:'LED_THT:LED_D3.0mm',d:3,mA:3,mAmax:20,g:0.22,tht:true},
+  tht5:{label:'THT 5 mm (patitas)',fp:'LED_THT:LED_D5.0mm',d:5,mA:3,mAmax:20,g:0.35,tht:true},
+  tht10:{label:'THT 10 mm (patitas)',fp:'LED_THT:LED_D10.0mm',d:10,mA:10,mAmax:30,g:1.1,tht:true},
+  inv1206:{label:'LED 1206 montaje inverso',fp:'LED_SMD:LED_1206_3216Metric',w:3.2,h:1.6,mA:5,mAmax:20,g:0.02,pad:[1.15,1.8,1.475],backOnly:true}
 };
+const LED_MA=[1,2,5,10,15,20,25,30,60,100,150,200,350];
+const LED_VF={auto:'Según el color','1.8':'1,8 V','2.0':'2,0 V','2.2':'2,2 V','2.6':'2,6 V','3.0':'3,0 V','3.3':'3,3 V'};
+/* piezas reales con stock en JLC (encapsulado:color) */
+const LED_LCSC={'s0603:rojo':'C2286','s0603:blanco':'C2290','s0805:rojo':'C84256','s0805:verde':'C2297','s1206:rojo':'C2827254'};
+const ledVfKey=(pkg,vf)=>LED_PKGS[pkg]&&LED_PKGS[pkg].vfs?(LED_PKGS[pkg].vfs[vf]?vf:'3'):(vf in LED_VF?vf:'auto');
+function ledCurrents(pkg,vf){ const p=LED_PKGS[pkg]; if(!p) return [2]; const mx=p.vfs?p.vfs[ledVfKey(pkg,vf)].max:p.mAmax; return LED_MA.filter(m=>m<=mx); }
+function ledI(c){ const L=ledCurrents(c.pkg,c.vf), m=+c.mA||LED_PKGS[c.pkg].mA; return L.includes(m)?m:L.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a,L[0]); }
+function ledVf(c){ const p=LED_PKGS[c.pkg]; if(p.vfs) return p.vfs[ledVfKey(c.pkg,c.vf)].v; const k=ledVfKey(c.pkg,c.vf); return k==='auto'?LED_COLORS[c.color].vf:+k; }
+function ledVfOpts(pkg){ const p=LED_PKGS[pkg]; if(p&&p.vfs){ const o={}; Object.entries(p.vfs).forEach(([k,v])=>o[k]=v.label); return o; } return LED_VF; }
+function ledLcsc(c){ const p=LED_PKGS[c.pkg]; if(p.vfs) return c.color==='blanco'?p.vfs[ledVfKey(c.pkg,c.vf)].lcsc:null; return LED_LCSC[c.pkg+':'+c.color]||null; }
+const resPkg=P=>P<0.06?{fp:'Resistor_SMD:R_0603_1608Metric',w:1.6,h:0.8,lbl:'0603'}:P<0.12?{fp:'Resistor_SMD:R_0805_2012Metric',w:2.0,h:1.25,lbl:'0805'}:P<0.2?{fp:'Resistor_SMD:R_1206_3216Metric',w:3.2,h:1.6,lbl:'1206'}:{fp:'Resistor_SMD:R_2512_6332Metric',w:6.3,h:3.2,lbl:'2512'};
 const LED_COLORS={rojo:{hex:'#ff3b30',vf:2.0,label:'Rojo'},ambar:{hex:'#ffb020',vf:2.1,label:'Ámbar'},verde:{hex:'#3be27f',vf:2.9,label:'Verde'},azul:{hex:'#3d84ff',vf:2.9,label:'Azul'},blanco:{hex:'#f2f6ff',vf:2.9,label:'Blanco'},rosa:{hex:'#ff5fb0',vf:2.9,label:'Rosa'}};
 const BEH_LED={fijo:'Siempre encendido',parpadeo:'Parpadeo',respiracion:'Respiración suave',tacto:'Se enciende al tocar'};
 const BEH_RGB={arcoiris:'Arcoíris',respiracion:'Respiración de color',tacto:'Cambia al tocar'};
@@ -477,7 +494,7 @@ const OWL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 232">
 
 /* ---------- Estado ---------- */
 const S={product:'badge',size:80,mount:0,outline:'silueta',margin:2.5,fab:'fab',mask:'negro',battery:'auto',view:'front',look:'pcb',traces:true,
-  tool:'select',opt:{pkg:'s1206',color:'rojo',beh:'respiracion',rgbBeh:'arcoiris',pigment:'azul-rosa',act:'tacto',heater:'smd',action:'modo',side:'F'},
+  tool:'select',opt:{pkg:'s1206',color:'rojo',mA:2,vf:'auto',beh:'respiracion',rgbBeh:'arcoiris',pigment:'azul-rosa',act:'tacto',heater:'smd',action:'modo',side:'F'},
   comps:[],sel:null,sim:false,artName:'',layerFiles:[],mcu:'auto',mountPos:{}};
 const ART={id:0,vb:null,els:[],mode:'single',board:null,boardBox:null,regions:null};
 const GEO={W:60,H:60,s:1,ox:0,oy:0,poly:null,polyArea:0,centroid:null,silNode:null,islands:false,polyNote:''};
@@ -618,7 +635,7 @@ function addComp(kind,p,elIdx){
   const o=S.opt; const c={id:UID++,kind,u:p.x/GEO.W,v:p.y/GEO.H,el:null};
   /* LEDs, sensores y botones quedan donde se tocan; solo la zona termocrómica y la ventana toman una forma del dibujo */
   if(kind==='termo'&&elIdx!=null) c.el=elIdx;
-  if(kind==='led') Object.assign(c,{pkg:o.pkg,color:o.color,beh:o.beh,side:o.side||'F'});
+  if(kind==='led'){ Object.assign(c,{pkg:o.pkg,color:o.color,beh:o.beh,side:o.side||'F',vf:ledVfKey(o.pkg,o.vf)}); c.mA=ledI({pkg:c.pkg,vf:c.vf,mA:o.mA}); }
   if(kind==='rgb') Object.assign(c,{beh:o.rgbBeh,side:o.side||'F'});
   if(kind==='win'){ if(!ART.regions){ toast('Estoy analizando las superficies del dibujo: prueba en un segundo.'); return null; }
     const hit=winCandidates().filter(r=>inRegion(p.x,p.y,r.outer,r.holes)).sort((a,b)=>a.area-b.area)[0];
@@ -700,12 +717,12 @@ function derive(){
   const F={fijo:1,parpadeo:0.5,respiracion:0.45,tacto:0.15,arcoiris:0.8};
   let avg=needMCU?M.mA*0.4:0,peak=needMCU?M.mA:0;
   comps.forEach(c=>{
-    if(c.kind==='led'){const I=LED_PKGS[c.pkg].mA; avg+=I*F[c.beh]; peak+=I; c.R=e24((Vb-LED_COLORS[c.color].vf)/(I/1000)); if((Vb-LED_COLORS[c.color].vf)<0.15) c.R=0;}
+    if(c.kind==='led'){ c.vf=ledVfKey(c.pkg,c.vf); const I=ledI(c), vf=ledVf(c); c.I=I; c.Vf=vf; avg+=I*F[c.beh]; peak+=I; c.R=(Vb-vf)<0.15?0:e24((Vb-vf)/(I/1000)); c.Rw=c.R*(I/1000)**2; c.drv=I>20&&c.beh!=='fijo'; }
     if(c.kind==='rgb'){avg+=1+4*F[c.beh]; peak+=13;}
     if(c.kind==='termo'){const d={tacto:0.1,ciclo:0.5,boton:0.15}[c.act]; avg+=c.heatI*d; peak+=c.heatI;}
   });
   let minutes=null, hours=avg>0?B.mAh*0.8/avg:Infinity;
-  if(B.supercap){ const maxVf=Math.max(0,...comps.filter(c=>c.kind==='led').map(c=>LED_COLORS[c.color].vf),...(comps.some(c=>c.kind==='rgb')?[3.3]:[]));
+  if(B.supercap){ const maxVf=Math.max(0,...comps.filter(c=>c.kind==='led').map(c=>c.Vf),...(comps.some(c=>c.kind==='rgb')?[3.3]:[]));
     const vCut=Math.max(needMCU?M.vmin:0,maxVf+0.3); minutes=avg>0?Math.max(0,B.F*(B.vCharge-vCut)/(avg/1000)/60):Infinity; hours=minutes/60; }
   const ctr=GEO.centroid||{x:W/2,y:H/2};
   const parts=[], tracksF=[], tracksB=[], vias=[], holes=[];
@@ -739,7 +756,8 @@ function derive(){
       const pad=c.kind==='touch'?{x:c.x,y:c.y}:{x:c.x+dir*LED_PKGS[c.pkg].w/2*0.8,y:c.y};
       tracksF.push({net:c.ref,w:tw.sig,...curve(pad,via,bend*1.4)}); vias.push({...via,net:c.ref}); }
     c.via=via;
-    if(c.kind==='led'){ let ry=c.y+3.2; if(!insideBoard(c.x,ry)) ry=c.y-3.2; const r={ref:'R'+(++rn),kind:'res',x:c.x+(via.x<c.x?-1.6:1.6),y:ry,w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(c.R),side:'B',note:'Limita la corriente de '+c.ref}; parts.push(r);
+    if(c.kind==='led'){ let ry=c.y+3.2; if(!insideBoard(c.x,ry)) ry=c.y-3.2; const rp=resPkg(c.Rw||0); const r={ref:'R'+(++rn),kind:'res',x:c.x+(via.x<c.x?-1.6:1.6),y:ry,w:rp.w,h:rp.h,fp:rp.fp,val:ohm(c.R)+(rp.lbl!=='0603'?' '+rp.lbl:''),side:'B',note:'Limita la corriente de '+c.ref};
+      if(c.drv) parts.push({ref:'Q'+(parts.filter(p=>p.kind==='q').length+1),kind:'q',x:r.x,y:ry+(ry>c.y?2.6:-2.6),w:2.9,h:1.3,fp:'Package_TO_SOT_SMD:SOT-23',val:'AO3400A',lcsc:'C20917',side:'B',note:'Enciende '+c.ref+' ('+c.I+' mA) desde el microcontrolador'}); parts.push(r);
       tracksB.push({net:c.ref,w:tw.sig,...curve(via,r,bend)}); tracksB.push({net:needMCU?c.ref+'_CTRL':'VBAT',w:tw.sig,...curve(r,hub,-bend)}); }
     else tracksB.push({net:c.ref,w:tw.sig,...curve(via,hub,bend)});
   });
@@ -774,6 +792,10 @@ function derive(){
   comps.forEach(c=>{ if(c.kind==='led') weight+=LED_PKGS[c.pkg].g+0.004; if(c.kind==='rgb') weight+=0.01; if(c.kind==='button') weight+=0.15; if(c.kind==='termo') weight+=(c.nH||0)*0.01+0.05; });
   const warns=[];
   if(!comps.length) warns.push({lv:'info',t:'Aún no hay interacciones. Elige una en el paso 3 y toca el dibujo.'});
+  comps.filter(c=>c.kind==='led').forEach(c=>{ if(c.Vf>B.vhi) warns.push({lv:'crit',t:`${c.ref} necesita ${fmt(c.Vf,1)} V y la ${B.short} da como máximo ${fmt(B.vhi,1)} V: no enciende. Usa un LED de menor voltaje o el 3030 de 3 V.`});
+    else if(c.R===0) warns.push({lv:'warn',t:`${c.ref} (${fmt(c.Vf,1)} V) casi no tiene margen con ${fmt(Vb,1)} V: va sin resistencia y su brillo cae con la batería.`});
+    if(c.drv) warns.push({lv:'info',t:`${c.ref} usa ${c.I} mA: lo enciende un MOSFET AO3400A, porque una pata del microcontrolador entrega hasta 20 mA.`});
+    if(c.I>=100) warns.push({lv:'info',t:`${c.ref} disipa ~${fmt(c.Vf*c.I/1000,2)} W: deja cobre alrededor de sus pads para que se enfríe.`}); });
   const wins=comps.filter(c=>c.kind==='win');
   comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B').forEach(c=>{ if(!wins.some(w=>winHit(w,c.x,c.y))) warns.push({lv:'warn',t:`La luz de ${c.ref} (reverso) no se verá: no hay una ventana sin cobre encima. Agrégala con «Ventana translúcida» tocando el dibujo sobre el LED.`}); });
   wins.forEach(w=>{ const hitT=[...tracksF,...tracksB].some(t=>(t.pts||[]).some(p=>winHit(w,p[0],p[1]))); if(hitT) warns.push({lv:'info',t:`Una pista pasa por la ventana ${w.ref} y se verá como una línea oscura. En el pedido para KiCad la ventana es zona prohibida y Copper la rodea.`});
@@ -799,13 +821,13 @@ function derive(){
   if(!fab&&(needMCU||parts.length>1)) warns.push({lv:'info',t:'La placa usa las dos caras: en la Z1 fresa una cara, voltea con pines de alineación y fresa la otra. Las vías se hacen con remaches de PCB.'});
   if(S.product==='aro'&&weight>5) warns.push({lv:'warn',t:`Cada aro pesaría ≈${fmt(weight)} g. Sobre 5 g se vuelve incómodo: reduce tamaño o usa pila CR1220.`});
   if(B.d&&!B.usb&&comps.filter(c=>c.kind==='led').length>8) warns.push({lv:'warn',t:'Más de 8 LEDs con pila de botón se ven tenues y agotan la pila rápido.'});
-  if(B.v<3.1&&comps.some(c=>c.kind==='led'&&LED_COLORS[c.color].vf>2.5)) warns.push({lv:'info',t:'Con pila de 3 V, los LEDs verde, azul, blanco y rosa quedan casi sin margen de voltaje: lucen bien pero más suaves.'});
+  if(B.v<3.1&&comps.some(c=>c.kind==='led'&&c.Vf>2.5&&c.Vf<=B.vhi)) warns.push({lv:'info',t:'Con pila de 3 V, los LEDs verde, azul, blanco y rosa quedan casi sin margen de voltaje: lucen bien pero más suaves.'});
   comps.forEach(c=>{ if(!insideBoard(c.x,c.y)) warns.push({lv:'crit',t:`${c.ref||'Un componente'} quedó fuera de la placa. Arrástralo hacia adentro.`}); });
   if(GEO.islands) warns.push({lv:'warn',t:'El dibujo tiene partes separadas y la placa sigue solo la silueta principal. Sube el margen para unirlas.'});
   if(GEO.polyNote) warns.push({lv:'warn',t:GEO.polyNote});
   if(B.supercap&&comps.length){
     if(S.product==='aro') warns.push({lv:'crit',t:'Los aros no admiten supercondensadores: pesan y abultan demasiado para una oreja. Usa pila o LiPo.'});
-    if(bk==='sc15f') comps.filter(c=>c.kind==='led'&&LED_COLORS[c.color].vf>2.1).forEach(c=>warns.push({lv:'crit',t:`Con el supercondensador de 15 F (máx. 2,5 V) el LED ${c.ref} ${LED_COLORS[c.color].label.toLowerCase()} no enciende. Usa rojo o ámbar.`}));
+    if(bk==='sc15f') comps.filter(c=>c.kind==='led'&&c.Vf>2.1).forEach(c=>warns.push({lv:'crit',t:`Con el supercondensador de 15 F (máx. 2,5 V) el LED ${c.ref} ${LED_COLORS[c.color].label.toLowerCase()} no enciende. Usa rojo o ámbar.`}));
     if(bk==='sc15f'&&has('rgb')) warns.push({lv:'crit',t:'Las luces de colores (WS2812) necesitan más de 3,3 V: no funcionan con el supercondensador de 15 F.'});
     if(minutes!==null&&minutes<10) warns.push({lv:'warn',t:`Con ${B.short} la autonomía es de solo ${fmt(minutes,1)} min (menos de 10 min). Sirve para demostraciones; para uso diario elige LiPo.`});
     else if(minutes!==null) warns.push({lv:'info',t:`El ${B.short} se carga en segundos por USB-C y dura unos ${fmt(minutes,0)} min por carga.`});
@@ -890,7 +912,7 @@ function drawBack(Dv){
     if(p.kind==='mcu'){ const w=p.w||4.9,h=p.h||3.9,n=Math.max(2,Math.round(h/1.27)); for(let k=0;k<n;k++){ const yy=p.y-h/2+(k+0.5)*h/n-0.3; el('rect',{x:p.x-w/2-0.9,y:yy,width:1,height:0.6,fill:PAD},g); el('rect',{x:p.x+w/2-0.1,y:yy,width:1,height:0.6,fill:PAD},g);} el('rect',{x:p.x-w/2,y:p.y-h/2,width:w,height:h,rx:0.3,fill:'#202326'},g); label(g,p.x,p.y+0.4,'U1',Math.min(1.2,w*0.25)); }
     if(p.kind==='usb'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:0.8,fill:'#b7bdc3',stroke:'#7e868e','stroke-width':0.3},g); el('rect',{x:p.x-3,y:p.y+p.h/2-1.4,width:6,height:1.2,rx:0.6,fill:'#2a2d30'},g); label(g,p.x,p.y,'USB-C',1.3); }
     if(p.kind==='ic'||p.kind==='q'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:0.15,fill:'#202326'},g); el('rect',{x:p.x-p.w/2+0.2,y:p.y+p.h/2,width:0.5,height:0.5,fill:PAD},g); el('rect',{x:p.x+p.w/2-0.7,y:p.y+p.h/2,width:0.5,height:0.5,fill:PAD},g); el('rect',{x:p.x-0.25,y:p.y-p.h/2-0.5,width:0.5,height:0.5,fill:PAD},g); }
-    if(p.kind==='res'){ el('rect',{x:p.x-0.8,y:p.y-0.4,width:0.45,height:0.8,fill:PAD},g); el('rect',{x:p.x+0.35,y:p.y-0.4,width:0.45,height:0.8,fill:PAD},g); el('rect',{x:p.x-0.4,y:p.y-0.4,width:0.8,height:0.8,fill:'#1d1f22'},g); }
+    if(p.kind==='res'){ const w=p.w||1.6,h=p.h||0.8,pw=w*0.28; el('rect',{x:p.x-w/2,y:p.y-h/2,width:pw,height:h,fill:PAD},g); el('rect',{x:p.x+w/2-pw,y:p.y-h/2,width:pw,height:h,fill:PAD},g); el('rect',{x:p.x-w/2+pw,y:p.y-h/2,width:w-2*pw,height:h,fill:'#1d1f22'},g); }
     if(p.kind==='sao'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,fill:'none',stroke:'#efe9dc','stroke-width':0.15},g); for(let a=0;a<3;a++)for(let b=0;b<2;b++) el('circle',{cx:p.x-2.54+a*2.54,cy:p.y-1.27+b*2.54,r:0.75,fill:PAD},g); label(g,p.x,p.y-p.h/2-0.6,'SAO',1.2); }
     if(p.kind==='post'){ el('circle',{cx:p.x,cy:p.y,r:1,fill:PAD},g); el('circle',{cx:p.x,cy:p.y,r:0.5,fill:'#1f2b27'},g); label(g,p.x,p.y+2.4,'broche',1.1); }
     if(p.kind==='mag'){ el('circle',{cx:p.x,cy:p.y,r:p.r,fill:'#737a81',stroke:'#4f555b','stroke-width':0.3},g); label(g,p.x,p.y+0.5,'imán',1.4); }
@@ -1025,12 +1047,14 @@ function renderPanels(){
   $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales, KiCad decide su lugar final. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
   renderSel(); renderSummary();
 }
+function ledElecOpts(scope,pkg,vf,mA){ const k=ledVfKey(pkg,vf), L=ledCurrents(pkg,k), cur=ledI({pkg,vf:k,mA}), o={}; L.forEach(m=>o[m]=m+' mA'+(m>20?' (con MOSFET)':''));
+  return optSelect(scope,'vf',ledVfOpts(pkg),k,'Voltaje del LED')+optSelect(scope,'mA',o,String(cur),'Corriente (brillo y consumo)'); }
 function frontPkgs(){ const o={}; Object.entries(LED_PKGS).forEach(([k,v])=>{ if(!v.backOnly) o[k]=v; }); return o; }
 function optSelect(scope,k,obj,val,lbl){ return `<label class="field"><span>${lbl}</span><select data-scope="${scope}" data-k="${k}">${Object.entries(obj).map(([v,o])=>`<option value="${v}" ${v===val?'selected':''}>${typeof o==='string'?o:o.label}</option>`).join('')}</select></label>`; }
 function colorChips(scope,val){ return `<div class="field"><span>Color de la luz</span><div class="chips">${Object.entries(LED_COLORS).map(([k,c])=>`<button class="chip" data-scope="${scope}" data-k="color" data-v="${k}" aria-pressed="${k===val}" title="${c.label}" aria-label="${c.label}" style="background:${c.hex}"></button>`).join('')}</div></div>`; }
 function renderToolOpts(){ const o=S.opt,t=S.tool; let h='';
   if(t==='select') h='<p class="note">Elige una interacción para agregarla, o toca un componente para editarlo a la derecha.</p>';
-  if(t==='led') h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='B'?'<p class="note">LED 1206 de montaje inverso: se suelda en el reverso e ilumina hacia la placa. Su luz se ve a través de una ventana sin cobre.</p>':optSelect('tool','pkg',frontPkgs(),o.pkg,'Tipo de LED'))+colorChips('tool',o.color)+optSelect('tool','beh',BEH_LED,o.beh,'Comportamiento');
+  if(t==='led') h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='B'?'<p class="note">LED 1206 de montaje inverso: se suelda en el reverso e ilumina hacia la placa. Su luz se ve a través de una ventana sin cobre.</p>':optSelect('tool','pkg',frontPkgs(),o.pkg,'Tipo de LED'))+colorChips('tool',o.color)+ledElecOpts('tool',o.side==='B'?'inv1206':o.pkg,o.vf,o.mA)+optSelect('tool','beh',BEH_LED,o.beh,'Comportamiento');
   if(t==='rgb') h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='B'?'<p class="note">SK6812MINI-E de montaje inverso en el reverso: su color se ve a través de una ventana sin cobre.</p>':'<p class="note">WS2812B-2020: LEDs de 2 mm que muestran cualquier color y se controlan en cadena.</p>')+optSelect('tool','rgbBeh',BEH_RGB,o.rgbBeh,'Efecto');
   if(t==='win') h=`<p class="note">Zona sin cobre en ambas caras y sin máscara: la fibra de vidrio (FR4) queda translúcida y deja ver la luz de un LED del reverso. Toca una de las superficies <b>negras y cerradas</b> de tu dibujo (marcadas en amarillo): cada zona negra por separado, aunque sea un hueco dentro de una forma blanca. La ventana toma su silueta exacta.</p>${!ART.regions?'<p class="note">Analizando las superficies del dibujo…</p>':winCandidates().length?'':'<p class="note"><b>Tu dibujo no tiene superficies negras cerradas.</b> Pinta de negro en tu SVG las zonas que quieras translúcidas y vuelve a cargarlo.</p>'}`;
   if(t==='termo') h=optSelect('tool','pigment',PIGMENTS,o.pigment,'Pigmento')+optSelect('tool','act',ACT_TERMO,o.act,'Se calienta')+optSelect('tool','heater',HEATERS,o.heater,'Calefactor');
@@ -1053,7 +1077,7 @@ function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&/^m\d+
   const names={led:'Luz LED',rgb:'Luz de colores',termo:'Zona termocrómica',touch:'Sensor de toque',button:'Botón',win:'Ventana translúcida'};
   let h=`<div class="sel-head"><h2>${names[c.kind]} <span class="pill">${d.ref||''}</span></h2><button class="link danger" id="selDel">Eliminar</button></div>`;
   if(c.kind==='led'||c.kind==='rgb') h+=optSelect('sel','side',SIDES,c.side||'F','Cara');
-  if(c.kind==='led'){ h+=(c.side==='B'?'<p class="note">LED 1206 de montaje inverso (ilumina hacia la placa).</p>':optSelect('sel','pkg',frontPkgs(),c.pkg,'Tipo de LED'))+colorChips('sel',c.color)+optSelect('sel','beh',BEH_LED,c.beh,'Comportamiento')+`<div class="calc"><span>Resistencia: ${ohm(d.R)} (0603)</span><span>Corriente: ${LED_PKGS[c.pkg].mA} mA a ${fmt(D.B.v)} V</span></div>`; }
+  if(c.kind==='led'){ const dc=D.comps.find(x=>x.id===c.id)||{}; h+=(c.side==='B'?'<p class="note">LED 1206 de montaje inverso (ilumina hacia la placa).</p>':optSelect('sel','pkg',frontPkgs(),c.pkg,'Tipo de LED'))+colorChips('sel',c.color)+ledElecOpts('sel',dc.pkg||c.pkg,c.vf,c.mA)+(dc.I&&(dc.drv||ledLcsc(dc))?`<p class="note">${[dc.drv?'Lo enciende un MOSFET AO3400A':'',ledLcsc(dc)?'Pieza LCSC '+ledLcsc(dc):''].filter(Boolean).join(' · ')}</p>`:'')+optSelect('sel','beh',BEH_LED,c.beh,'Comportamiento')+`<div class="calc"><span>Resistencia: ${d.R?ohm(d.R)+' ('+resPkg(d.Rw||0).lbl+')':'ninguna'}</span><span>LED: ${fmt(d.Vf,1)} V · ${d.I} mA con ${fmt(D.B.v,1)} V</span></div>`; }
   if(c.kind==='rgb') h+=optSelect('sel','beh',BEH_RGB,c.beh,'Efecto');
   if(c.kind==='termo'){ h+=optSelect('sel','pigment',PIGMENTS,c.pigment,'Pigmento')+optSelect('sel','act',ACT_TERMO,c.act,'Se calienta')+optSelect('sel','heater',HEATERS,c.heater,'Calefactor');
     h+= c.heater==='smd'?`<div class="calc"><span>${d.nH} × ${ohm(d.Rh)} (1206) en paralelo</span><span>Potencia: ${fmt(d.heatP,2)} W · ${fmt(d.heatI,0)} mA a 3,7 V</span><span>Zona: ${fmt(d.zone.w)} × ${fmt(d.zone.h)} mm</span></div>`
@@ -1074,7 +1098,7 @@ function renderSummary(){ const d=D;
   const rows=bomRows(d); $('#bom').innerHTML='<thead><tr><th>Ref.</th><th>Pieza</th><th style="text-align:right">Cant.</th></tr></thead><tbody>'+rows.map(r=>`<tr><td class="mono">${r.refs}</td><td>${esc(r.val)}<br><span class="mono">${esc(r.fp||r.note||'')}</span></td><td class="num">${r.qty}</td></tr>`).join('')+'</tbody>'; }
 
 function bomRows(d){ const m=new Map(); const add=(ref,val,fp,side,note)=>{const k=val+'|'+fp; if(!m.has(k)) m.set(k,{refs:[],val,fp,side,note,qty:0}); const r=m.get(k); r.refs.push(ref); r.qty++;};
-  d.comps.forEach(c=>{ if(c.kind==='led') add(c.ref,`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`,LED_PKGS[c.pkg].fp,c.side==='B'?'B':'F');
+  d.comps.forEach(c=>{ if(c.kind==='led') add(c.ref,`LED ${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}${LED_PKGS[c.pkg].vfs?' '+LED_PKGS[c.pkg].vfs[c.vf].mpn:''}`,LED_PKGS[c.pkg].fp,c.side==='B'?'B':'F',[`${fmt(c.Vf,1)} V · ${c.I} mA`,ledLcsc(c)?'LCSC '+ledLcsc(c):''].filter(Boolean).join(' · '));
     if(c.kind==='rgb') { if(c.side==='B') add(c.ref,'LED RGB SK6812MINI-E (montaje inverso)','LED_SMD:LED_SK6812MINI-E_PLCC4_3.2x2.8mm','B'); else add(c.ref,'LED RGB WS2812B-2020','LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm','F'); }
     if(c.kind==='touch') add(c.ref,'Pad de toque (cobre)','TestPoint:TestPoint_Pad_D4.0mm','F');
     if(c.kind==='button') add(c.ref,'Pulsador SMD','Button_Switch_SMD:SW_SPST_PTS810','B');
@@ -1135,8 +1159,8 @@ $('#chkTraces').addEventListener('change',e=>{S.traces=e.target.checked; render(
 $('#btnSim').addEventListener('click',()=>setSim(!S.sim));
 $('#maskRow').addEventListener('click',e=>{const b=e.target.closest('[data-mask]'); if(b){S.mask=b.dataset.mask; render();}});
 function optChange(t){ const scope=t.dataset.scope,k=t.dataset.k; if(!scope) return; const v=t.dataset.v||t.value;
-  let val=t.type==='checkbox'?t.checked:v;
-  if(scope==='tool') S.opt[{pkg:'pkg',color:'color',beh:'beh',rgbBeh:'rgbBeh',pigment:'pigment',act:'act',heater:'heater',action:'action',side:'side'}[k]]=val;
+  let val=t.type==='checkbox'?t.checked:k==='mA'?+v:v;
+  if(scope==='tool') S.opt[{pkg:'pkg',color:'color',beh:'beh',rgbBeh:'rgbBeh',pigment:'pigment',act:'act',heater:'heater',action:'action',side:'side',mA:'mA',vf:'vf'}[k]]=val;
   else { const c=S.comps.find(x=>x.id===S.sel); if(c) c[k]=val; }
   render(); }
 document.addEventListener('change',e=>{ if(e.target.dataset&&e.target.dataset.scope) optChange(e.target);
@@ -1187,7 +1211,7 @@ function makeArt(){ const fab=S.fab==='fab'; const groups=fab?{silk:[0.7,1.01],c
   </g>
 </svg>`; }
 function makeJSON(){ const d=D; const comp=c=>{const o={ref:c.ref,tipo:c.kind,x_mm:r3(c.x),y_mm:r3(c.y),lado:(c.kind==='button'||c.side==='B')?'reverso':'frente'};
-    if(c.kind==='led') Object.assign(o,{huella:LED_PKGS[c.pkg].fp,color:c.color,comportamiento:c.beh,resistencia_ohm:c.R});
+    if(c.kind==='led') Object.assign(o,{huella:LED_PKGS[c.pkg].fp,color:c.color,comportamiento:c.beh,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,lcsc:ledLcsc(c),driver:c.drv?'AO3400A':null});
     if(c.kind==='rgb') Object.assign(o,{huella:'LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm',efecto:c.beh});
     if(c.kind==='termo') Object.assign(o,{pigmento:c.pigment,activacion:c.act,calefactor:c.heater,zona_mm:{x:r3(c.zone.x),y:r3(c.zone.y),ancho:r3(c.zone.w),alto:r3(c.zone.h)},potencia_w:r3(c.heatP),corriente_ma:Math.round(c.heatI)});
     if(c.kind==='button') o.funcion=c.action; return o;};
@@ -1224,7 +1248,7 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
     if(e.stroke!=='none'&&a.swMM>=0.06){ const tt=t||tone(e.ls); arte.push({capa:capa||capaTono[tt],tono:tt,orden:i,poligonos_mm:[],huecos_mm:[],trazos_mm:a.contours.filter(c=>c.length>1).map(c=>({puntos:P(c),ancho_mm:r3(a.swMM),cerrado:!!a.closed}))}); } });
   const circle=(x,y,r)=>Array.from({length:24},(_,k)=>[r3(x+r*Math.cos(k*Math.PI/12)),r3(y+r*Math.sin(k*Math.PI/12))]);
   const fixed=d.comps.filter(c=>c.kind!=='win').map(c=>{ const o={ref:c.ref,rol:c.kind,lcsc:null,valor:'',x_mm:r3(c.x),y_mm:r3(c.y),rot_deg:0,cara:(c.kind==='button'||c.side==='B')?'B':'F',funcion:{}};
-    if(c.kind==='led'){ o.valor=`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`; if(c.pkg==='s1206'&&c.color==='rojo') o.lcsc='C2827254'; if(c.side==='B') o.huella=LED_PKGS[c.pkg].fp; o.funcion={control:c.beh==='fijo'?'fijo':'mcu',comportamiento:c.beh,color:c.color,corriente_ma:LED_PKGS[c.pkg].mA,resistencia_ohm:c.R}; }
+    if(c.kind==='led'){ o.valor=`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`; o.lcsc=ledLcsc(c); if(c.side==='B'||!LED_PKGS[c.pkg].fp.startsWith('LED_')) o.huella=LED_PKGS[c.pkg].fp; if(LED_PKGS[c.pkg].vfs) o.valor+=' '+LED_PKGS[c.pkg].vfs[c.vf].mpn; o.funcion={control:c.beh==='fijo'?'fijo':'mcu',comportamiento:c.beh,color:c.color,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,resistencia_encapsulado:resPkg(c.Rw||0).lbl}; if(c.drv) o.funcion.driver='AO3400A'; }
     if(c.kind==='rgb'){ o.valor=c.side==='B'?'LED RGB SK6812MINI-E (montaje inverso)':'LED RGB WS2812B-2020'; if(c.side==='B') o.huella='LED_SMD:LED_SK6812MINI-E_PLCC4_3.2x2.8mm'; o.funcion={control:'mcu',efecto:c.beh}; }
     if(c.kind==='touch'){ o.valor='Pad de toque Ø4 mm (cobre)'; o.funcion={control:'mcu'}; }
     if(c.kind==='button'){ o.valor='Pulsador SMD PTS810'; o.funcion={control:c.action==='modo'?'mcu':'energia',accion:c.action}; }
@@ -1408,7 +1432,7 @@ function paintArt(g,geo,member,dirty){
 function collectPads(d){ const P=[]; const R=(x,y,w,h,layer,ex)=>P.push(Object.assign({shape:'R',x,y,w,h,layer},ex||{})); const C=(x,y,dd,layer,ex)=>P.push(Object.assign({shape:'C',x,y,d:dd,layer},ex||{}));
   d.comps.forEach(c=>{
     const L=c.side==='B'?'B':'F';
-    if(c.kind==='led'){ const pk=LED_PKGS[c.pkg]; if(pk.tht){ C(c.x-1.27,c.y,1.8,'both',{drill:0.9}); C(c.x+1.27,c.y,1.8,'both',{drill:0.9}); } else { const big=pk.w>3, pw=big?1.15:1.0, ph=big?1.8:1.4, off=big?1.475:0.95; R(c.x-off,c.y,pw,ph,L); R(c.x+off,c.y,pw,ph,L); } }
+    if(c.kind==='led'){ const pk=LED_PKGS[c.pkg]; if(pk.tht){ C(c.x-1.27,c.y,1.8,'both',{drill:0.9}); C(c.x+1.27,c.y,1.8,'both',{drill:0.9}); } else { const [pw,ph,off]=pk.pad||[1.0,1.4,0.95]; R(c.x-off,c.y,pw,ph,L); R(c.x+off,c.y,pw,ph,L); } }
     if(c.kind==='rgb') (c.side==='B'?[[-1.5,-0.7],[1.5,-0.7],[-1.5,0.7],[1.5,0.7]]:[[-0.6,-0.55],[0.6,-0.55],[-0.6,0.55],[0.6,0.55]]).forEach(([dx,dy])=>R(c.x+dx,c.y+dy,c.side==='B'?0.8:0.7,0.6,L));
     if(c.kind==='touch') C(c.x,c.y,(S.product==='badge'?3.6:2.6)*2,'F');
     if(c.kind==='button') [[-2.1,-1.2],[2.1,-1.2],[-2.1,1.2],[2.1,1.2]].forEach(([dx,dy])=>R(c.x+dx,c.y+dy,1.0,0.8,'B'));
@@ -1418,7 +1442,7 @@ function collectPads(d){ const P=[]; const R=(x,y,w,h,layer,ex)=>P.push(Object.a
     case 'mcu': for(let k=0;k<4;k++){ R(p.x-2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); R(p.x+2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); } break;
     case 'q': [[-0.95,1.1],[0.95,1.1],[0,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.9,0.8,'B')); break;
     case 'ic': [[-0.95,1.1],[0,1.1],[0.95,1.1],[-0.95,-1.1],[0.95,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.6,1.1,'B')); break;
-    case 'res': R(p.x-0.8,p.y,0.9,0.95,'B'); R(p.x+0.8,p.y,0.9,0.95,'B'); break;
+    case 'res': { const RP={1.6:[0.8,0.9,0.95],2:[0.95,1.0,1.45],3.2:[1.475,1.15,1.8],6.3:[2.9,1.6,3.4]}[p.w]||[0.8,0.9,0.95]; R(p.x-RP[0],p.y,RP[1],RP[2],'B'); R(p.x+RP[0],p.y,RP[1],RP[2],'B'); } break;
     case 'rh': R(p.x-1.475,p.y,1.15,1.8,'B'); R(p.x+1.475,p.y,1.15,1.8,'B'); break;
     case 'usb': for(let k=0;k<6;k++) R(p.x-1.75+k*0.7,p.y-p.h/2+0.7,0.4,1.2,'B'); [[-4.3,-p.h/2+1.6],[4.3,-p.h/2+1.6],[-4.3,p.h/2-1.2],[4.3,p.h/2-1.2]].forEach(([dx,dy])=>C(p.x+dx,p.y+dy,1.4,'both',{drill:0.7})); break;
     case 'sao': for(let a=0;a<3;a++) for(let b=0;b<2;b++) C(p.x-2.54+a*2.54,p.y-1.27+b*2.54,1.7,'both',{drill:1.0}); break;
