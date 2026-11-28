@@ -73,9 +73,15 @@ Corregir todo ERC antes de seguir.
 
 ## Energía (`energia.tipo`)
 
+El portapilas va en `energia.soporte` (mpn, montaje SMD/THT, huella). Si `huella_aproximada` es true, KiCad no trae la
+huella: crearla desde la hoja de datos indicada en `soporte.hoja` (pads de los contactos y pad negativo bajo la pila)
+antes de colocarlo.
+
 | tipo | Bloque |
 |---|---|
 | cr2032 / cr1220 | Portapilas (Keystone 3034 / 3001) → `+BATT`. Interruptor deslizante si `interruptor`. Sin cargador. |
+| cr1130 | Pila de 3 V, 48 mAh (pulso máx. 5 mA). Portapilas `energia.soporte` (MPD BK-1120-SM, tipo HR1130, SMD). Sin cargador. |
+| lr1130 / sr1130 / sr421 | Pilas de 1,5–1,55 V (LR1130 alcalina 44 mAh, SR1130 85 mAh, SR421SW 12 mAh). No alcanzan para LEDs ni MCU: el pedido llega bloqueado salvo diseños sin electrónica activa. SR421SW: Keystone 2994 (SMD) o 2995 (THT), hoja K75P8. |
 | lipo70 / lipo180 | USB-C 6P (C456012) con 5,1 kΩ en CC1 y CC2 a GND → `VBUS`; TP4054 (SOT-23-5) con 4,7 µF en VBUS y BAT; PROG 20 kΩ (lipo70, ~50 mA) o 10 kΩ (lipo180, ~100 mA); LED CHRG + 1 kΩ a VBUS; JST-SH 2P (C160402) pin 1 = `+BATT`; interruptor MSK12C02 (C431540) `+BATT`→`VSYS`; MCU y LEDs desde `VSYS`. |
 | sc1f | Supercondensador 1 F 5,5 V KNSCHA 151HC0033 (C7461329, THT, paso 5 mm). USB-C 6P + CC 5,1 kΩ → Schottky (SOD-123) → resistencia limitadora 47 Ω **2512 (≥1 W)** → `+BATT` (el condensador). Nunca usar TP4054. Interruptor `+BATT`→`VSYS`. |
 | sc15f | Supercondensador 15 F 2,7 V GODETEK GDC02R7K156LD1225 (C24833990, cilindro Ø12,5×25 acostado en cara B). USB-C → regulador LDO 2,5 V (≥300 mA, SOT-23-5) → 4,7 Ω 2512 → `+BATT`. Solo MCU de 1,8 V; solo LED rojo/ámbar. |

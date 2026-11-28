@@ -106,3 +106,12 @@ su encapsulado (0402: 10 mA, 0603: 20 mA, 0805: 25 mA, 1206: 30 mA, THT 3/5 mm: 
 autonomía. Sobre 20 mA el microcontrolador enciende el LED con un MOSFET AO3400A. Las revisiones avisan si la batería no
 alcanza el voltaje del LED o su corriente. El pedido para KiCad lleva el código LCSC cuando hay una pieza con stock
 en JLC (0603/0805 rojo, 0603 blanco, 0805 verde, 1206 rojo, 3030 blanco XINGLIGHT XL-3030).
+
+## Pilas pequeñas y portapilas
+
+Además de CR2032, CR1220, LiPo y supercondensadores: **CR1130** (3 V, 48 mAh), **LR1130/AG10** (alcalina 1,5 V, 44 mAh),
+**SR1130/390** (óxido de plata 1,55 V, 85 mAh) y **SR421SW/348** (1,55 V, 12 mAh, 4,8 mm). Cada pila elige su
+**soporte**: portapilas SMD de 11,6 mm MPD BK-1120-SM (tipo HR1130) para las 1130; Keystone 2994 (SMD, hoja K75P8) o
+2995 (THT) para la SR421SW; Keystone 3001 (THT) o 3000 (SMD) para la CR1220. Las pilas de 1,5 V no alcanzan para LEDs
+ni microcontroladores (avisa con un bloqueo). Las huellas que KiCad no trae (BK-1120-SM, 2994, 2995) son aproximadas
+en el configurador; el pedido le indica a Copper que las dibuje desde la hoja de datos.

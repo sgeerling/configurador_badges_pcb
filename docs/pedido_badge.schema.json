@@ -258,6 +258,10 @@
           "enum": [
             "cr2032",
             "cr1220",
+            "cr1130",
+            "lr1130",
+            "sr1130",
+            "sr421",
             "lipo70",
             "lipo180",
             "sc1f",
@@ -281,6 +285,45 @@
             "number",
             "null"
           ]
+        },
+        "soporte": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Portapilas elegido. Si huella_aproximada, crear la huella desde la hoja de datos indicada.",
+          "properties": {
+            "mpn": {
+              "type": "string"
+            },
+            "fabricante": {
+              "type": "string"
+            },
+            "montaje": {
+              "enum": [
+                "SMD",
+                "THT"
+              ]
+            },
+            "huella": {
+              "type": "string"
+            },
+            "lcsc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "huella_aproximada": {
+              "type": "boolean"
+            },
+            "hoja": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
         }
       }
     },

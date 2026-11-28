@@ -267,6 +267,7 @@ td .mono{font-size:11.5px;color:var(--muted)}
       </div>
       <div id="maskRow" class="swatches"></div>
       <label class="field" for="selBatt"><span>Energía</span><select id="selBatt"></select></label>
+      <label class="field" for="selHolder" id="holderRow"><span>Soporte de la pila</span><select id="selHolder"></select></label>
       <label class="field" for="selMcu"><span>Control</span><select id="selMcu"></select></label>
     </section>
   </aside>
@@ -436,9 +437,21 @@ const PIGMENTS={
 };
 const ACT_TERMO={tacto:'Al tocar el sensor',ciclo:'Ciclo automático (4 s / 4 s)',boton:'Con el botón'};
 const HEATERS={smd:'Resistencias SMD bajo la zona',serp:'Serpentín de cobre (experimental)'};
+/* soporte elegido para cada pila (S.holders[bk]); el primero de la lista por defecto */
+function holderOf(bk){ const L=(BATT[bk]&&BATT[bk].holders)||[]; return L.find(h=>h.id===(S.holders||{})[bk])||L[0]||null; }
 const BATT={
-  cr2032:{label:'Pila CR2032',short:'CR2032',vlo:2.0,vhi:3.0,d:20,fp:'Battery:BatteryHolder_Keystone_3034_1x20mm',mAh:220,v:3.0,g:3.9,maxmA:15},
-  cr1220:{label:'Pila CR1220',short:'CR1220',vlo:2.0,vhi:3.0,d:12.5,fp:'Battery:BatteryHolder_Keystone_3001_1x12mm',mAh:38,v:3.0,g:1.4,maxmA:5},
+  cr2032:{label:'Pila CR2032',short:'CR2032',vlo:2.0,vhi:3.0,d:20,fp:'Battery:BatteryHolder_Keystone_3034_1x20mm',mAh:220,v:3.0,g:3.9,maxmA:15,
+    holders:[{id:'k3034',label:'Keystone 3034 · SMD',mpn:'3034',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3034_1x20mm'}]},
+  cr1220:{label:'Pila CR1220',short:'CR1220',vlo:2.0,vhi:3.0,d:12.5,fp:'Battery:BatteryHolder_Keystone_3001_1x12mm',mAh:38,v:3.0,g:1.4,maxmA:5,
+    holders:[{id:'k3001',label:'Keystone 3001 · THT',mpn:'3001',mfr:'Keystone',mount:'THT',fp:'Battery:BatteryHolder_Keystone_3001_1x12mm'},{id:'k3000',label:'Keystone 3000 · SMD',mpn:'3000',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3000_1x12mm'}]},
+  /* pilas botón pequeñas (11,6 mm y 4,8 mm). Datos: CR1130 48 mAh, pulso máx. 5 mA; LR1130 alcalina ~44 mAh; SR1130 óxido de plata ~85 mAh;
+     SR421SW (348) 12 mAh, descarga estándar 20 µA. Con 1,5 V no encienden LEDs ni microcontroladores sin 2 en serie. */
+  cr1130:{label:'Pila CR1130 · 3 V, 48 mAh',short:'CR1130',vlo:2.0,vhi:3.0,d:11.5,fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',mAh:48,v:3.0,g:1.0,maxmA:5,holders:[{id:'bk1120',label:'Portapilas 11,6 mm MPD BK-1120-SM (tipo HR1130) · SMD',mpn:'BK-1120-SM',mfr:'MPD',lcsc:'C5577667',mount:'SMD',fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',aprox:true,hoja:'MPD BK-1120-SM',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:8}]},
+  lr1130:{label:'Pila LR1130 / AG10 alcalina · 1,5 V, 44 mAh',short:'LR1130',vlo:0.9,vhi:1.5,d:11.6,fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',mAh:44,v:1.5,g:1.2,maxmA:2,holders:[{id:'bk1120',label:'Portapilas 11,6 mm MPD BK-1120-SM (tipo HR1130) · SMD',mpn:'BK-1120-SM',mfr:'MPD',lcsc:'C5577667',mount:'SMD',fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',aprox:true,hoja:'MPD BK-1120-SM',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:8}]},
+  sr1130:{label:'Pila SR1130 / 390 óxido de plata · 1,55 V, 85 mAh',short:'SR1130',vlo:1.2,vhi:1.55,d:11.6,fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',mAh:85,v:1.55,g:1.2,maxmA:2,holders:[{id:'bk1120',label:'Portapilas 11,6 mm MPD BK-1120-SM (tipo HR1130) · SMD',mpn:'BK-1120-SM',mfr:'MPD',lcsc:'C5577667',mount:'SMD',fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',aprox:true,hoja:'MPD BK-1120-SM',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:8}]},
+  sr421:{label:'Pila SR421SW / 348 · 1,55 V, 12 mAh',short:'SR421SW',vlo:1.2,vhi:1.55,d:4.8,fp:'badge:BatteryHolder_Keystone_2994_1x4.8mm',mAh:12,v:1.55,g:0.14,maxmA:1,
+    holders:[{id:'k2994',label:'Keystone 2994 (hoja K75P8) · SMD',mpn:'2994',mfr:'Keystone',mount:'SMD',fp:'badge:BatteryHolder_Keystone_2994_1x4.8mm',aprox:true,hoja:'Keystone K75P8',pads:'coin',tab:[1.0,1.4],tabOff:1.2,neg:3.2},
+             {id:'k2995',label:'Keystone 2995 · THT',mpn:'2995',mfr:'Keystone',mount:'THT',fp:'badge:BatteryHolder_Keystone_2995_1x4.8mm',aprox:true,hoja:'Keystone 2995',pads:'coin-tht',drill:0.9,tabOff:1.2,neg:3.2}]},
   lipo70:{label:'LiPo 301020 · 70 mAh + USB-C',short:'LiPo 70 mAh',vlo:3.0,vhi:4.2,w:10,h:20,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:70,v:3.7,g:2.0,maxmA:70,usb:true},
   lipo180:{label:'LiPo 402030 · 180 mAh + USB-C',short:'LiPo 180 mAh',vlo:3.0,vhi:4.2,w:20,h:30,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:180,v:3.7,g:4.2,maxmA:180,usb:true},
   sc1f:{label:'Supercondensador 1 F 5,5 V + USB-C',short:'Supercap 1 F',lcsc:'C7461329',supercap:true,F:1,vCharge:5.0,vlo:2.7,vhi:5.0,d:19.5,fp:'Capacitor_THT:CP_Radial_D20.0mm_P5.00mm',mAh:0,v:5.0,g:2.5,maxmA:300,usb:true},
@@ -495,7 +508,7 @@ const OWL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 232">
 /* ---------- Estado ---------- */
 const S={product:'badge',size:80,mount:0,outline:'silueta',margin:2.5,fab:'fab',mask:'negro',battery:'auto',view:'front',look:'pcb',traces:true,
   tool:'select',opt:{pkg:'s1206',color:'rojo',mA:2,vf:'auto',beh:'respiracion',rgbBeh:'arcoiris',pigment:'azul-rosa',act:'tacto',heater:'smd',action:'modo',side:'F'},
-  comps:[],sel:null,sim:false,artName:'',layerFiles:[],mcu:'auto',mountPos:{}};
+  comps:[],sel:null,sim:false,artName:'',layerFiles:[],mcu:'auto',mountPos:{},holders:{}};
 const ART={id:0,vb:null,els:[],mode:'single',board:null,boardBox:null,regions:null};
 const GEO={W:60,H:60,s:1,ox:0,oy:0,poly:null,polyArea:0,centroid:null,silNode:null,islands:false,polyNote:''};
 let UID=1, D=null;
@@ -710,7 +723,7 @@ function derive(){
     heatPeak+=c.heatI; });
   let bk=S.battery; const auto=bk==='auto';
   if(auto){ if(has('termo')) bk=heatPeak>55?'lipo180':'lipo70'; else bk=(S.product==='badge'&&Math.min(W,H)>=26)?'cr2032':'cr1220'; }
-  const B=BATT[bk],Vb=B.v;
+  const B=BATT[bk],Vb=B.v, HB=holderOf(bk);
   let mcuId=S.mcu||'auto'; const mcuAuto=mcuId==='auto';
   if(mcuAuto) mcuId=pinsReq?(MCU_AUTO.find(id=>id!=='ninguno'&&MCUS[id].pins>=pinsReq&&mcuFits(MCUS[id],B))||null):'ninguno';
   const M=mcuId?MCUS[mcuId]:null; const needMCU=!!M&&mcuId!=='ninguno';
@@ -734,7 +747,7 @@ function derive(){
       if(![[x-hw0,y-hh0],[x+hw0,y-hh0],[x-hw0,y+hh0],[x+hw0,y+hh0],[x,y-hh0],[x,y+hh0]].every(([a,b])=>insideBoard(a,b))) continue;
       let ov=0; zones.forEach(z=>{const ox=Math.max(0,Math.min(x+hw0+1.5,z.x+z.w)-Math.max(x-hw0-1.5,z.x)), oy=Math.max(0,Math.min(y+hh0+1.5,z.y+z.h)-Math.max(y-hh0-1.5,z.y)); ov+=ox*oy;});
       const dd=Math.hypot(x-ctr.x,y-ctr.y)+ov*4; if(dd<bestD){bestD=dd;bpos={x,y,ov};} } }
-  const bat={ref:'BT1',kind:'bat',x:bpos.x,y:bpos.y,fp:B.fp,val:B.short,side:'B'}; if(B.d) bat.r=B.d/2+1; else {bat.w=B.w;bat.h=B.h;}
+  const bat={ref:'BT1',kind:'bat',x:bpos.x,y:bpos.y,fp:HB?HB.fp:B.fp,val:B.short+(HB?' · '+HB.mfr+' '+HB.mpn:''),side:'B',holder:HB}; if(B.d) bat.r=B.d/2+1; else {bat.w=B.w;bat.h=B.h;}
   if(comps.length) parts.push(bat);
   const bh=B.d?B.d/2+1:B.h/2, bw=B.d?B.d/2+1:B.w/2;
   const batPlus={x:bat.x+bw*0.55,y:bat.y};
@@ -792,6 +805,8 @@ function derive(){
   comps.forEach(c=>{ if(c.kind==='led') weight+=LED_PKGS[c.pkg].g+0.004; if(c.kind==='rgb') weight+=0.01; if(c.kind==='button') weight+=0.15; if(c.kind==='termo') weight+=(c.nH||0)*0.01+0.05; });
   const warns=[];
   if(!comps.length) warns.push({lv:'info',t:'Aún no hay interacciones. Elige una en el paso 3 y toca el dibujo.'});
+  if(B.v<1.8&&(comps.some(c=>c.kind==='led'||c.kind==='rgb')||needMCU)) warns.push({lv:'crit',t:`Con ${fmt(B.v,B.v%1?2:1)} V (${B.short}) no enciende ningún LED ni el microcontrolador: necesitan al menos 1,8 V. Usa 2 pilas en serie, un elevador de voltaje o una CR1130 (3 V) del mismo tamaño.`});
+  if(HB&&HB.aprox) warns.push({lv:'info',t:`La huella del portapilas ${HB.mfr} ${HB.mpn} es aproximada (KiCad no la trae): revísala con su hoja de datos (${HB.hoja}) antes de fabricar. En el pedido para KiCad, Copper la dibuja desde la hoja.`});
   comps.filter(c=>c.kind==='led').forEach(c=>{ if(c.Vf>B.vhi) warns.push({lv:'crit',t:`${c.ref} necesita ${fmt(c.Vf,1)} V y la ${B.short} da como máximo ${fmt(B.vhi,1)} V: no enciende. Usa un LED de menor voltaje o el 3030 de 3 V.`});
     else if(c.R===0) warns.push({lv:'warn',t:`${c.ref} (${fmt(c.Vf,1)} V) casi no tiene margen con ${fmt(Vb,1)} V: va sin resistencia y su brillo cae con la batería.`});
     if(c.drv) warns.push({lv:'info',t:`${c.ref} usa ${c.I} mA: lo enciende un MOSFET AO3400A, porque una pata del microcontrolador entrega hasta 20 mA.`});
@@ -840,7 +855,7 @@ function derive(){
     else if(M&&needMCU&&!mcuFits(M,B)) warns.push({lv:'crit',t:`El ${M.short} funciona entre ${fmt(M.vmin,1)} y ${fmt(M.vmax,1)} V, pero la ${B.short} entrega entre ${fmt(B.vlo,1)} y ${fmt(B.vhi,1)} V.`});
   }
   parts.forEach(p=>{ p.free=true; });
-  return {mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
+  return {HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
 }
 
 /* ---------- Dibujo ---------- */
@@ -907,7 +922,7 @@ function drawBack(Dv){
   Dv.parts.forEach(p=>{ const g=el('g',{class:'free','data-free':p.ref},G);
     const fw=p.r?2*p.r:(p.w||1.6), fh=p.r?2*p.r:(p.h||0.8);
     el('rect',{x:p.x-fw/2-0.6,y:p.y-fh/2-0.6,width:fw+1.2,height:fh+1.2,rx:0.6,fill:'none',stroke:'#9aa3ad','stroke-width':0.18,'stroke-dasharray':'0.7 0.5'},g);
-    if(p.kind==='bat'){ if(p.r){ el('rect',{x:p.x-p.r-1.6,y:p.y-2,width:2*p.r+3.2,height:4,rx:0.5,fill:'#9aa1a8'},g); el('circle',{cx:p.x,cy:p.y,r:p.r,fill:'#c3c9cf',stroke:'#7e868e','stroke-width':0.3},g); el('circle',{cx:p.x,cy:p.y,r:p.r*0.78,fill:'#dde1e4'},g); label(g,p.x,p.y+0.5,p.val+' +',Math.max(1.4,p.r*0.22)); }
+    if(p.kind==='bat'){ if(p.r){ el('rect',{x:p.x-p.r-1.6,y:p.y-2,width:2*p.r+3.2,height:4,rx:0.5,fill:'#9aa1a8'},g); el('circle',{cx:p.x,cy:p.y,r:p.r,fill:'#c3c9cf',stroke:'#7e868e','stroke-width':0.3},g); el('circle',{cx:p.x,cy:p.y,r:p.r*0.78,fill:'#dde1e4'},g); label(g,p.x,p.y+0.5,String(p.val).split(' · ')[0]+' +',Math.max(1.1,p.r*0.22)); }
       else { el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:1.2,fill:'#c9cdd1',stroke:'#7e868e','stroke-width':0.3},g); label(g,p.x,p.y,/^Supercap/.test(p.val)?p.val.replace('Supercap ',''):'LiPo',Math.min(2,p.w*0.22)); } }
     if(p.kind==='mcu'){ const w=p.w||4.9,h=p.h||3.9,n=Math.max(2,Math.round(h/1.27)); for(let k=0;k<n;k++){ const yy=p.y-h/2+(k+0.5)*h/n-0.3; el('rect',{x:p.x-w/2-0.9,y:yy,width:1,height:0.6,fill:PAD},g); el('rect',{x:p.x+w/2-0.1,y:yy,width:1,height:0.6,fill:PAD},g);} el('rect',{x:p.x-w/2,y:p.y-h/2,width:w,height:h,rx:0.3,fill:'#202326'},g); label(g,p.x,p.y+0.4,'U1',Math.min(1.2,w*0.25)); }
     if(p.kind==='usb'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:0.8,fill:'#b7bdc3',stroke:'#7e868e','stroke-width':0.3},g); el('rect',{x:p.x-3,y:p.y+p.h/2-1.4,width:6,height:1.2,rx:0.6,fill:'#2a2d30'},g); label(g,p.x,p.y,'USB-C',1.3); }
@@ -1041,6 +1056,7 @@ function renderPanels(){
     :'<p class="note">Cobre desnudo pulido. Los tonos oscuros del dibujo se fresan hasta la fibra, los medios quedan como pátina grabada con el láser y los claros como cobre brillante.</p>';
   $('#selMcu').innerHTML=`<option value="auto" ${S.mcu==='auto'?'selected':''}>Automático (ahora: ${D.M?D.M.short:'ninguno sirve'})</option>`+Object.entries(MCUS).map(([k,m])=>`<option value="${k}" ${S.mcu===k?'selected':''}>${m.label}${m.pins?' · '+m.pins+' patas':''}</option>`).join('');
   const sb=$('#selBatt'); sb.innerHTML=`<option value="auto" ${S.battery==='auto'?'selected':''}>Automática (ahora: ${BATT[D.bk].short})</option>`+Object.keys(BATT).map(k=>`<option value="${k}" ${S.battery===k?'selected':''}>${BATT[k].label}</option>`).join('');
+  { const L=BATT[D.bk].holders||[]; $('#holderRow').hidden=!L.length; $('#selHolder').innerHTML=L.map(h=>`<option value="${h.id}" ${D.HB&&D.HB.id===h.id?'selected':''}>${h.label}</option>`).join(''); }
   $('#btnSim').setAttribute('aria-pressed',String(S.sim)); $('#btnSim').textContent=S.sim?'Detener prueba':'Probar encendido';
   $('#chkTraces').checked=S.traces;
   const hints={select:'Arrastra componentes o sujeciones (círculos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
@@ -1103,7 +1119,7 @@ function bomRows(d){ const m=new Map(); const add=(ref,val,fp,side,note)=>{const
     if(c.kind==='touch') add(c.ref,'Pad de toque (cobre)','TestPoint:TestPoint_Pad_D4.0mm','F');
     if(c.kind==='button') add(c.ref,'Pulsador SMD','Button_Switch_SMD:SW_SPST_PTS810','B');
     if(c.kind==='termo') add(c.ref,'Pintura termocrómica '+PIGMENTS[c.pigment].label,'','F','Aplicar sobre el cobre de la zona'); });
-  d.parts.forEach(p=>{ if(p.kind==='bat'&&d.B.supercap){ add(p.ref,d.B.label.replace(' + USB-C',''),p.fp,'B','LCSC '+d.B.lcsc); } else if(p.kind==='bat'){ add(p.ref,'Portapilas / conector '+d.B.short,p.fp,'B'); add('—',d.B.usb?'Celda '+d.B.short:'Pila '+d.B.short,'','B','Batería'); } else add(p.ref,p.val,p.fp,'B',[p.note,p.lcsc?'LCSC '+p.lcsc:''].filter(Boolean).join(' · ')); });
+  d.parts.forEach(p=>{ if(p.kind==='bat'&&d.B.supercap){ add(p.ref,d.B.label.replace(' + USB-C',''),p.fp,'B','LCSC '+d.B.lcsc); } else if(p.kind==='bat'){ add(p.ref,d.HB?`Portapilas ${d.HB.mfr} ${d.HB.mpn} (${d.HB.mount}) · ${d.B.short}`:'Portapilas / conector '+d.B.short,p.fp,'B',d.HB&&d.HB.lcsc?'LCSC '+d.HB.lcsc:''); add('—',d.B.usb?'Celda '+d.B.short:'Pila '+d.B.short,'','B','Batería'); } else add(p.ref,p.val,p.fp,'B',[p.note,p.lcsc?'LCSC '+p.lcsc:''].filter(Boolean).join(' · ')); });
   const mt=d.mount; if(mt.id==='broche') add('—','Broche mariposa con poste','','B','Hardware'); if(mt.id==='gancho') add('—','Gancho de aro (plata 925 o acero)','','—','Hardware'); if(mt.id==='argolla') add('—','Argolla abierta 6 mm','','—','Hardware');
   const rows=[...m.values()].map(r=>({...r,refs:r.refs.length>3?r.refs[0]+'…'+r.refs[r.refs.length-1]:r.refs.join(', ')}));
   if(S.product==='aro') rows.forEach(r=>{r.qty*=2;}); return rows; }
@@ -1154,6 +1170,7 @@ $('#inMargin').addEventListener('input',e=>{HIST.hold=true; S.margin=+e.target.v
 $('#inMargin').addEventListener('change',()=>{HIST.hold=false; histCommit();});
 $('#selMount').addEventListener('change',e=>{S.mount=+e.target.value; render();});
 $('#selBatt').addEventListener('change',e=>{S.battery=e.target.value; render();});
+$('#selHolder').addEventListener('change',e=>{ S.holders=Object.assign({},S.holders,{[D.bk]:e.target.value}); render(); });
 $('#selMcu').addEventListener('change',e=>{S.mcu=e.target.value; render();});
 $('#chkTraces').addEventListener('change',e=>{S.traces=e.target.checked; render();});
 $('#btnSim').addEventListener('click',()=>setSim(!S.sim));
@@ -1270,7 +1287,7 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
     contorno_mm:P(outlinePts()),agujeros:d.holes.map(h=>({x_mm:r3(h.x),y_mm:r3(h.y),diametro_mm:h.d,uso:d.mount.id})),arte,
     ventanas:winPolys(d).flatMap(x=>x.polys.map(pl=>({nombre:x.w.ref,poligono_mm:P(rdpClosed(pl,0.03)),huecos_mm:(x.holes||[]).map(h=>P(rdpClosed(h,0.03))),sin_cobre:['F.Cu','B.Cu'],abrir_mascara:x.w.mask?['F.Mask','B.Mask']:[],quitar_serigrafia:!x.w.silk,ilumina:d.comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B'&&winHit(x.w,c.x,c.y)).map(c=>c.ref)}))),
     control:{mcu:d.mcuId,lcsc:M?M.lcsc:null,elegido:d.mcuAuto?'auto':'manual',patas_usadas:d.pinsReq,programacion:d.needMCU?M.prog:null},
-    energia:{tipo:d.bk,lcsc:B.lcsc||null,usb_c:!!B.usb,interruptor:!!B.usb||d.comps.some(c=>c.kind==='button'&&c.action==='onoff'),autonomia_min:d.minutes!=null?r3(d.minutes):(d.hours===Infinity?null:r3(d.hours*60))},
+    energia:{tipo:d.bk,soporte:d.HB?{mpn:d.HB.mpn,fabricante:d.HB.mfr,montaje:d.HB.mount,huella:d.HB.fp,lcsc:d.HB.lcsc||null,huella_aproximada:!!d.HB.aprox,hoja:d.HB.hoja||null}:null,lcsc:B.lcsc||null,usb_c:!!B.usb,interruptor:!!B.usb||d.comps.some(c=>c.kind==='button'&&c.action==='onoff'),autonomia_min:d.minutes!=null?r3(d.minutes):(d.hours===Infinity?null:r3(d.hours*60))},
     piezas_fijas:fixed,piezas_libres:free,senales:sen,reglas:{fab:'jlcpcb',pista_min_mm:d.tw.sig,separacion_mm:0.2},
     revisiones:d.warns.map(w=>({nivel:w.lv,texto:w.t}))};
   return JSON.stringify(out,null,2); }
@@ -1438,7 +1455,8 @@ function collectPads(d){ const P=[]; const R=(x,y,w,h,layer,ex)=>P.push(Object.a
     if(c.kind==='button') [[-2.1,-1.2],[2.1,-1.2],[-2.1,1.2],[2.1,1.2]].forEach(([dx,dy])=>R(c.x+dx,c.y+dy,1.0,0.8,'B'));
   });
   d.parts.forEach(p=>{ switch(p.kind){
-    case 'bat': if(p.r){ R(p.x-p.r-0.6,p.y,3,4,'B'); R(p.x+p.r+0.6,p.y,3,4,'B'); C(p.x,p.y,p.r*1.3,'B'); } else { R(p.x-0.5,p.y,0.6,1.55,'B'); R(p.x+0.5,p.y,0.6,1.55,'B'); R(p.x-2.2,p.y+2.2,1.2,1.8,'B'); R(p.x+2.2,p.y+2.2,1.2,1.8,'B'); } break;
+    case 'bat': if(p.holder&&p.holder.pads){ const hd=p.holder, ox=p.r-1+hd.tabOff; if(hd.pads==='coin'){ R(p.x-ox,p.y,hd.tab[0],hd.tab[1],'B'); R(p.x+ox,p.y,hd.tab[0],hd.tab[1],'B'); } else { C(p.x-ox,p.y,hd.drill+0.7,'both',{drill:hd.drill}); C(p.x+ox,p.y,hd.drill+0.7,'both',{drill:hd.drill}); } C(p.x,p.y,hd.neg,'B'); }
+      else if(p.r){ R(p.x-p.r-0.6,p.y,3,4,'B'); R(p.x+p.r+0.6,p.y,3,4,'B'); C(p.x,p.y,p.r*1.3,'B'); } else { R(p.x-0.5,p.y,0.6,1.55,'B'); R(p.x+0.5,p.y,0.6,1.55,'B'); R(p.x-2.2,p.y+2.2,1.2,1.8,'B'); R(p.x+2.2,p.y+2.2,1.2,1.8,'B'); } break;
     case 'mcu': for(let k=0;k<4;k++){ R(p.x-2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); R(p.x+2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); } break;
     case 'q': [[-0.95,1.1],[0.95,1.1],[0,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.9,0.8,'B')); break;
     case 'ic': [[-0.95,1.1],[0,1.1],[0.95,1.1],[-0.95,-1.1],[0.95,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.6,1.1,'B')); break;
