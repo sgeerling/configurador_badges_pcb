@@ -1055,7 +1055,9 @@ async function traceSilhouette(){ const key=traceKey; const k=6,pad=1,W=GEO.W,H=
 function render(){
   if(!ART.vb) return;
   computeGeo(); scheduleTrace();
-  const W=GEO.W,H=GEO.H,pad=Math.max(W,H)*0.12+6;
+  const W=GEO.W,H=GEO.H;
+  /* encuadre fijo para el margen máximo: al subir el margen la placa crece en pantalla en vez de alejarse la vista */
+  const mMax=+$('#inMargin').max||6, ex=Math.max(0,mMax-S.margin), pad=Math.max(W,H)*0.12+6+0.12*2*ex+ex;
   stage.setAttribute('viewBox',`${r3(-pad)} ${r3(-pad)} ${r3(W+2*pad)} ${r3(H+2*pad)}`);
   const mat=$('#mat'); mat.setAttribute('x',-pad*3); mat.setAttribute('y',-pad*3); mat.setAttribute('width',W+pad*6); mat.setAttribute('height',H+pad*6);
   world.setAttribute('transform',S.view==='back'?`translate(${r3(W)} 0) scale(-1 1)`:'');
