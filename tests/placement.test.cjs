@@ -16,16 +16,16 @@ module.exports = async function (t) {
     t.eq(r.groups, r.parts, 'free_class: un grupo .free por pieza libre');
     t.ok(r.tag, 'free_label: etiqueta "provisional · la ubica KiCad" en el reverso');
 
-    // free_not_selectable: clic sobre el MCU en el reverso no selecciona nada
+    // part_selectable: en el reverso, clic sobre el MCU lo selecciona para moverlo a mano (manija de pieza)
     const mcu = page.locator('#backLayer .free[data-free="U1"]');
     const box = await mcu.boundingBox();
     t.ok(!!box, 'el MCU provisional se dibuja');
     if (box) {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       r = await page.evaluate(() => S.sel);
-      t.eq(r, null, 'free_not_selectable: el MCU no se puede seleccionar');
+      t.eq(r, 'p:mcu', 'part_selectable: el MCU se selecciona en el reverso para moverlo a mano');
       r = await page.evaluate(() => getComputedStyle(document.querySelector('#backLayer .free')).pointerEvents);
-      t.eq(r, 'none', 'free_not_selectable: pointer-events none');
+      t.eq(r, 'none', 'free_drawing_passive: el dibujo de la pieza no captura clics (lo hace su manija)');
     }
 
     // fixed_still_drag: un LED se sigue arrastrando en el frente

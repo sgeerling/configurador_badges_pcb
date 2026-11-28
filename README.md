@@ -115,3 +115,10 @@ Además de CR2032, CR1220, LiPo y supercondensadores: **CR1130** (3 V, 48 mAh), 
 2995 (THT) para la SR421SW; Keystone 3001 (THT) o 3000 (SMD) para la CR1220. Las pilas de 1,5 V no alcanzan para LEDs
 ni microcontroladores (avisa con un bloqueo). Las huellas que KiCad no trae (BK-1120-SM, 2994, 2995) son aproximadas
 en el configurador; el pedido le indica a Copper que las dibuje desde la hoja de datos.
+
+## Batería y chip de control a mano
+
+En la vista **Reverso** (o Capas), la batería y el chip de control tienen un contorno punteado: se arrastran o se escriben
+sus coordenadas X/Y en el panel. La posición se guarda por tipo de pieza, entra al deshacer/rehacer, las pistas la siguen
+y el pedido para KiCad la lleva como `posicion_mm` (Copper la respeta). «Posición automática» la devuelve. Las revisiones
+bloquean si quedan fuera de la placa y avisan si el chip queda encima de la batería.

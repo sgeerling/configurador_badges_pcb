@@ -508,7 +508,7 @@ const OWL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 232">
 /* ---------- Estado ---------- */
 const S={product:'badge',size:80,mount:0,outline:'silueta',margin:2.5,fab:'fab',mask:'negro',battery:'auto',view:'front',look:'pcb',traces:true,
   tool:'select',opt:{pkg:'s1206',color:'rojo',mA:2,vf:'auto',beh:'respiracion',rgbBeh:'arcoiris',pigment:'azul-rosa',act:'tacto',heater:'smd',action:'modo',side:'F'},
-  comps:[],sel:null,sim:false,artName:'',layerFiles:[],mcu:'auto',mountPos:{},holders:{}};
+  comps:[],sel:null,sim:false,artName:'',layerFiles:[],mcu:'auto',mountPos:{},holders:{},partPos:{}};
 const ART={id:0,vb:null,els:[],mode:'single',board:null,boardBox:null,regions:null};
 const GEO={W:60,H:60,s:1,ox:0,oy:0,poly:null,polyArea:0,centroid:null,silNode:null,islands:false,polyNote:''};
 let UID=1, D=null;
@@ -748,12 +748,14 @@ function derive(){
       let ov=0; zones.forEach(z=>{const ox=Math.max(0,Math.min(x+hw0+1.5,z.x+z.w)-Math.max(x-hw0-1.5,z.x)), oy=Math.max(0,Math.min(y+hh0+1.5,z.y+z.h)-Math.max(y-hh0-1.5,z.y)); ov+=ox*oy;});
       const dd=Math.hypot(x-ctr.x,y-ctr.y)+ov*4; if(dd<bestD){bestD=dd;bpos={x,y,ov};} } }
   const bat={ref:'BT1',kind:'bat',x:bpos.x,y:bpos.y,fp:HB?HB.fp:B.fp,val:B.short+(HB?' · '+HB.mfr+' '+HB.mpn:''),side:'B',holder:HB}; if(B.d) bat.r=B.d/2+1; else {bat.w=B.w;bat.h=B.h;}
+  const PP=k=>(S.partPos||{})[S.product+':'+k]; { const q=PP('bat'); if(q){ bat.x=q.u*W; bat.y=q.v*H; bat.manual=true; } }
   if(comps.length) parts.push(bat);
   const bh=B.d?B.d/2+1:B.h/2, bw=B.d?B.d/2+1:B.w/2;
   const batPlus={x:bat.x+bw*0.55,y:bat.y};
   let mcu=null;
   if(needMCU){ const bx0=bat.x,by0=bat.y; let p={x:bx0,y:by0-bh-4}; if(!insideBoard(p.x,p.y)) p={x:bx0+bw+5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0-bw-5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0,y:by0+bh+4};
-    mcu={ref:'U1',kind:'mcu',x:p.x,y:p.y,w:M.w,h:M.h,fp:M.fp,val:M.label,lcsc:M.lcsc,side:'B'}; parts.push(mcu);
+    { const q=PP('mcu'); if(q) p={x:q.u*W,y:q.v*H,manual:true}; }
+    mcu={ref:'U1',kind:'mcu',x:p.x,y:p.y,w:M.w,h:M.h,fp:M.fp,val:M.label,lcsc:M.lcsc,side:'B',manual:!!p.manual}; parts.push(mcu);
     const t=curve(batPlus,mcu,0.15); tracksB.push({net:'VBAT',w:tw.pwr,...t}); }
   const hub=mcu?{x:mcu.x,y:mcu.y}:batPlus;
   if(B.usb){ const bx=ctr.x,by=bottomY(bx)-4.6; parts.push({ref:'J1',kind:'usb',x:bx,y:by,w:9,h:7.3,fp:'Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal',val:'USB-C 5 V',side:'B'});
@@ -818,6 +820,11 @@ function derive(){
     const under=parts.filter(p=>winHit(w,p.x,p.y)).map(p=>p.ref); if(under.length) warns.push({lv:'info',t:`${under.join(', ')} ${under.length>1?'quedan':'queda'} detrás de la ventana ${w.ref} y ${under.length>1?'taparían':'taparía'} la luz. Es provisional: en el pedido la ventana es zona prohibida y KiCad ${under.length>1?'las mueve':'la mueve'}.`});
     if(!w.mask&&fab) warns.push({lv:'info',t:`La ventana ${w.ref} conserva la máscara ${MASK_LBL[S.mask].toLowerCase()}: ${isLight(MASKS[S.mask])?'deja pasar algo de luz':'casi no deja pasar la luz'}. Quítala para ver la fibra.`}); });
   if(wins.length&&!fab) warns.push({lv:'info',t:'En la Makera Z1 cada ventana se fresa quitando el cobre de ambas caras: la fibra queda a la vista.'});
+  const movables=[]; if(comps.length) movables.push({key:'bat',ref:'BT1',x:bat.x,y:bat.y,r:bat.r||0,w:bat.w||0,h:bat.h||0,manual:!!bat.manual,label:'Batería '+B.short});
+  if(mcu) movables.push({key:'mcu',ref:'U1',x:mcu.x,y:mcu.y,r:0,w:(mcu.w||4)+1.8,h:(mcu.h||4)+0.6,manual:!!mcu.manual,label:'Chip de control '+M.short});
+  const corners=m=>m.r?Array.from({length:12},(_,k)=>[m.x+m.r*Math.cos(k*Math.PI/6),m.y+m.r*Math.sin(k*Math.PI/6)]):[[m.x-m.w/2,m.y-m.h/2],[m.x+m.w/2,m.y-m.h/2],[m.x-m.w/2,m.y+m.h/2],[m.x+m.w/2,m.y+m.h/2]];
+  movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':'El chip de control'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro o usa «Posición automática».`}); });
+  if(movables.length===2&&(movables[0].manual||movables[1].manual)){ const [b,u]=movables, R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); }
   mounts.forEach(m=>{ const rr=m.r+0.6; const ok=Array.from({length:12},(_,k)=>insideBoard(m.x+rr*Math.cos(k*Math.PI/6),m.y+rr*Math.sin(k*Math.PI/6))).every(Boolean)&&insideBoard(m.x,m.y);
     if(!ok) warns.push({lv:'crit',t:`La sujeción «${m.label}» queda fuera de la placa o muy pegada al borde. Muévela hacia adentro o usa «Posición automática».`}); });
   if(comps.length&&B.d&&Math.min(W,H)<B.d+3) warns.push({lv:'crit',t:`La ${B.short} mide ${B.d} mm y no cabe en una placa de ${fmt(W)} × ${fmt(H)} mm. Agranda la pieza o cambia la energía.`});
@@ -855,7 +862,7 @@ function derive(){
     else if(M&&needMCU&&!mcuFits(M,B)) warns.push({lv:'crit',t:`El ${M.short} funciona entre ${fmt(M.vmin,1)} y ${fmt(M.vmax,1)} V, pero la ${B.short} entrega entre ${fmt(B.vlo,1)} y ${fmt(B.vhi,1)} V.`});
   }
   parts.forEach(p=>{ p.free=true; });
-  return {HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
+  return {movables,HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
 }
 
 /* ---------- Dibujo ---------- */
@@ -901,7 +908,12 @@ function buildBoard(){
 
 function label(g,x,y,txt,size){ const mir=S.view==='back'; const t=el('text',{transform:`translate(${r3(x)} ${r3(y)})${mir?' scale(-1 1)':''}`,'text-anchor':'middle','font-size':size||1.3,fill:'#efe9dc','font-family':'IBM Plex Mono, monospace'},g); t.textContent=txt; return t; }
 
-function drawMounts(Dv){ const g=$('#mountLayer'); g.innerHTML=''; Dv.mounts.forEach(m=>{ const sel=S.sel==='m'+m.i;
+function drawMounts(Dv){ const g=$('#mountLayer'); g.innerHTML='';
+  /* batería y chip van en el reverso: sus manijas solo en las vistas Reverso y Capas (en el frente no tapan los LEDs) */
+  (S.view==='front'?[]:Dv.movables||[]).forEach(m=>{ const sel=S.sel==='p:'+m.key; const gg=el('g',{'data-part':m.key,class:'mount',transform:`translate(${r3(m.x)} ${r3(m.y)})`},g);
+    const st={fill:'transparent',stroke:sel?'#ffb27a':(m.manual?'#7fd3ff':'#9aa3ad'),'stroke-width':sel?0.32:0.18,'stroke-dasharray':'1 0.6',opacity:sel?1:0.8};
+    if(m.r) el('circle',{r:m.r+0.6,...st},gg); else el('rect',{x:-m.w/2-0.6,y:-m.h/2-0.6,width:m.w+1.2,height:m.h+1.2,rx:0.6,...st},gg);
+    if(sel) label(gg,0,(m.r||m.h/2)+1.8,m.ref,1.1); }); Dv.mounts.forEach(m=>{ const sel=S.sel==='m'+m.i;
   const gg=el('g',{'data-mount':m.i,class:'mount',transform:`translate(${r3(m.x)} ${r3(m.y)})`},g); const R=Math.max(m.r+0.9,2);
   el('circle',{r:R,fill:'transparent',stroke:sel?'#ffb27a':(m.manual?'#7fd3ff':'#9aa3ad'),'stroke-width':sel?0.32:0.18,'stroke-dasharray':'0.8 0.5',opacity:sel?1:0.85},gg);
   if(sel){ el('path',{d:`M${-R-0.9} 0H${-R+0.4}M${R-0.4} 0H${R+0.9}M0 ${-R-0.9}V${-R+0.4}M0 ${R-0.4}V${R+0.9}`,stroke:'#ffb27a','stroke-width':0.25},gg); } }); }
@@ -1059,8 +1071,8 @@ function renderPanels(){
   { const L=BATT[D.bk].holders||[]; $('#holderRow').hidden=!L.length; $('#selHolder').innerHTML=L.map(h=>`<option value="${h.id}" ${D.HB&&D.HB.id===h.id?'selected':''}>${h.label}</option>`).join(''); }
   $('#btnSim').setAttribute('aria-pressed',String(S.sim)); $('#btnSim').textContent=S.sim?'Detener prueba':'Probar encendido';
   $('#chkTraces').checked=S.traces;
-  const hints={select:'Arrastra componentes o sujeciones (círculos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
-  $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales, KiCad decide su lugar final. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
+  const hints={select:'Arrastra componentes, sujeciones, la batería o el chip de control (contornos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
+  $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales y KiCad decide su lugar final, salvo la batería y el chip de control si los fijas a mano. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
   renderSel(); renderSummary();
 }
 function ledElecOpts(scope,pkg,vf,mA){ const k=ledVfKey(pkg,vf), L=ledCurrents(pkg,k), cur=ledI({pkg,vf:k,mA}), o={}; L.forEach(m=>o[m]=m+' mA'+(m>20?' (con MOSFET)':''));
@@ -1084,11 +1096,17 @@ function renderSuggest(){ const b=$('#suggestBox'); let h='';
 function setMountPos(i,x,y){ if(!D) return; const key=D.mountKey, n=D.mounts.length; if(i<0||i>=n) return;
   const cur=(S.mountPos||{})[key]; const arr=cur&&cur.length===n?cur.slice():Array(n).fill(null);
   arr[i]=x==null?null:{u:x/GEO.W,v:y/GEO.H}; const mp=Object.assign({},S.mountPos); if(arr.every(a=>!a)) delete mp[key]; else mp[key]=arr; S.mountPos=mp; }
+function setPartPos(key,x,y){ const k=S.product+':'+key, mp=Object.assign({},S.partPos); if(x==null) delete mp[k]; else mp[k]={u:x/GEO.W,v:y/GEO.H}; S.partPos=mp; }
+function renderPartSel(p,m){ p.innerHTML=`<div class="sel-head"><h2>${m.key==='bat'?'Batería':'Chip de control'} <span class="pill">${esc(m.ref)}</span></h2></div>
+  <div class="calc"><label>X (mm) <input type="number" step="0.1" data-pk="x" value="${r3(m.x)}"></label><label>Y (mm) <input type="number" step="0.1" data-pk="y" value="${r3(m.y)}"></label></div>
+  <p class="note">${esc(m.label)} · va en el reverso. ${m.manual?'Posición manual: arrástrala en la placa o escribe la coordenada (centro, origen arriba a la izquierda).':'Posición automática. Arrástrala en la placa para fijarla a mano.'} Las pistas la siguen.</p>
+  <button class="ghost" id="partAuto"${m.manual?'':' disabled'}>Posición automática</button>`; }
 function renderMountSel(p,m){ p.innerHTML=`<div class="sel-head"><h2>Sujeción <span class="pill">${esc(m.label)}</span></h2></div>
   <div class="calc"><label>X (mm) <input type="number" step="0.1" data-mk="x" value="${r3(m.x)}"></label><label>Y (mm) <input type="number" step="0.1" data-mk="y" value="${r3(m.y)}"></label></div>
   <p class="note">${m.manual?'Posición manual. Arrástrala en la placa o escribe la coordenada (origen arriba a la izquierda).':'Posición automática. Arrástrala en la placa para fijarla a mano.'}${m.side==='B'?' Va en el reverso.':''}</p>
   <button class="ghost" id="mountAuto"${m.manual?'':' disabled'}>Posición automática</button>`; }
-function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&/^m\d+$/.test(S.sel)){ const m=D.mounts[+S.sel.slice(1)]; if(m){ renderMountSel(p,m); return; } S.sel=null; }
+function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&S.sel.startsWith('p:')){ const m=(D.movables||[]).find(x=>'p:'+x.key===S.sel); if(m){ renderPartSel(p,m); return; } S.sel=null; }
+  if(typeof S.sel==='string'&&/^m\d+$/.test(S.sel)){ const m=D.mounts[+S.sel.slice(1)]; if(m){ renderMountSel(p,m); return; } S.sel=null; }
   const c=S.comps.find(x=>x.id===S.sel); if(!c){p.innerHTML='';return;} const d=D.comps.find(x=>x.id===c.id)||{};
   const names={led:'Luz LED',rgb:'Luz de colores',termo:'Zona termocrómica',touch:'Sensor de toque',button:'Botón',win:'Ventana translúcida'};
   let h=`<div class="sel-head"><h2>${names[c.kind]} <span class="pill">${d.ref||''}</span></h2><button class="link danger" id="selDel">Eliminar</button></div>`;
@@ -1141,6 +1159,8 @@ let drag=null;
 stage.addEventListener('pointerdown',e=>{ if(!ART.vb) return; const p=toMM(e);
   const cg=e.target.closest('[data-comp]'); const elN=e.target.closest('[data-el]'); const elIdx=elN?+elN.getAttribute('data-el'):null;
   if(S.sim){ const c=cg?S.comps.find(x=>x.id===+cg.dataset.comp):null; if(c&&c.kind==='touch'){SIM.touchUntil=performance.now()+3000; return;} if(c&&c.kind==='button'){SIM.btnOn=!SIM.btnOn; toast(SIM.btnOn?'Encendido':'Apagado'); return;} }
+  const pg=S.sim?null:e.target.closest('[data-part]');
+  if(pg){ S.sel='p:'+pg.dataset.part; drag={part:pg.dataset.part,moved:false}; stage.setPointerCapture(e.pointerId); render(); return; }
   const mg=S.sim?null:e.target.closest('[data-mount]');
   if(mg){ const i=+mg.dataset.mount; S.sel='m'+i; drag={mount:i,moved:false}; stage.setPointerCapture(e.pointerId); render(); return; }
   if(cg){ const id=+cg.dataset.comp; S.sel=id; drag={id,moved:false}; stage.setPointerCapture(e.pointerId); render(); return; }
@@ -1149,7 +1169,7 @@ stage.addEventListener('pointerdown',e=>{ if(!ART.vb) return; const p=toMM(e);
   if(!insideBoard(p.x,p.y)){ toast('Toca dentro de la placa.'); return; }
   if(S.tool==='termo'&&elIdx==null&&S.view==='front'){ /* zona libre circular */ }
   addComp(S.tool,p,S.view==='front'?elIdx:null); render(); });
-stage.addEventListener('pointermove',e=>{ if(!drag) return; if(drag.mount!=null){ const p=toMM(e); setMountPos(drag.mount,clamp(p.x,-0.05*GEO.W,1.05*GEO.W),clamp(p.y,-0.05*GEO.H,1.05*GEO.H)); drag.moved=true; render(); return; } const c=S.comps.find(x=>x.id===drag.id); if(!c) return; const p=toMM(e); c.el=c.kind==='termo'&&c.el!=null?c.el:null; if(c.kind==='termo'&&c.el!=null) return; c.u=clamp(p.x/GEO.W,-0.05,1.05); c.v=clamp(p.y/GEO.H,-0.05,1.05); drag.moved=true; render(); });
+stage.addEventListener('pointermove',e=>{ if(!drag) return; if(drag.part){ const p=toMM(e); setPartPos(drag.part,clamp(p.x,-0.05*GEO.W,1.05*GEO.W),clamp(p.y,-0.05*GEO.H,1.05*GEO.H)); drag.moved=true; render(); return; } if(drag.mount!=null){ const p=toMM(e); setMountPos(drag.mount,clamp(p.x,-0.05*GEO.W,1.05*GEO.W),clamp(p.y,-0.05*GEO.H,1.05*GEO.H)); drag.moved=true; render(); return; } const c=S.comps.find(x=>x.id===drag.id); if(!c) return; const p=toMM(e); c.el=c.kind==='termo'&&c.el!=null?c.el:null; if(c.kind==='termo'&&c.el!=null) return; c.u=clamp(p.x/GEO.W,-0.05,1.05); c.v=clamp(p.y/GEO.H,-0.05,1.05); drag.moved=true; render(); });
 stage.addEventListener('pointerup',()=>{ const was=!!drag; drag=null; if(was) histCommit(); });
 document.addEventListener('keydown',e=>{ const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!inField&&$('#modal').hidden){ const k=e.key.toLowerCase(); if(k==='z'&&!e.shiftKey){ histUndo(); e.preventDefault(); return; } if(k==='y'||(k==='z'&&e.shiftKey)){ histRedo(); e.preventDefault(); return; } }
@@ -1183,6 +1203,9 @@ function optChange(t){ const scope=t.dataset.scope,k=t.dataset.k; if(!scope) ret
 document.addEventListener('change',e=>{ if(e.target.dataset&&e.target.dataset.scope) optChange(e.target);
   if(e.target.dataset&&e.target.dataset.mk&&typeof S.sel==='string'){ const i=+S.sel.slice(1), m=D.mounts[i], v=parseFloat(String(e.target.value).replace(',','.')); if(!m||!isFinite(v)) return;
     setMountPos(i,e.target.dataset.mk==='x'?v:m.x,e.target.dataset.mk==='y'?v:m.y); render(); histCommit(); } });
+document.addEventListener('change',e=>{ if(!(e.target.dataset&&e.target.dataset.pk&&typeof S.sel==='string'&&S.sel.startsWith('p:'))) return; const key=S.sel.slice(2), m=(D.movables||[]).find(x=>x.key===key), v=parseFloat(String(e.target.value).replace(',','.')); if(!m||!isFinite(v)) return;
+  setPartPos(key,e.target.dataset.pk==='x'?v:m.x,e.target.dataset.pk==='y'?v:m.y); render(); histCommit(); });
+document.addEventListener('click',e=>{ if(e.target.id==='partAuto'&&typeof S.sel==='string'&&S.sel.startsWith('p:')){ setPartPos(S.sel.slice(2),null); render(); histCommit(); toast('Pieza en su posición automática.'); } });
 document.addEventListener('click',e=>{ if(e.target.id==='mountAuto'&&typeof S.sel==='string'){ setMountPos(+S.sel.slice(1),null); render(); histCommit(); toast('Sujeción en su posición automática.'); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('button.chip[data-scope]'); if(b) optChange(b);
   if(e.target.id==='selDel'){ S.comps=S.comps.filter(c=>c.id!==S.sel); S.sel=null; render(); }
