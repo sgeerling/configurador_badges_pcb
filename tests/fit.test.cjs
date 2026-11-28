@@ -7,7 +7,7 @@ const L_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path
 module.exports = async function (t) {
   const { page, browser, errors } = await openPage();
   try {
-    await page.evaluate((svg) => { loadText(svg, 'ele.svg', false); S.size = 40; S.product = 'badge'; S.outline = 'silueta'; render(); }, L_SVG);
+    await page.evaluate((svg) => { loadText(svg, 'ele.svg', false); S.size = 35; /* brazos de 7 mm de dibujo + margen */ S.product = 'badge'; S.outline = 'silueta'; render(); }, L_SVG);
     await page.waitForFunction(() => GEO.poly && GEO.poly.length > 3, null, { timeout: 10000 });
     const r = await page.evaluate(() => {
       const out = {};

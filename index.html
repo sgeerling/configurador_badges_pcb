@@ -235,7 +235,7 @@ td .mono{font-size:11.5px;color:var(--muted)}
       <div class="seg" id="segProduct" role="group" aria-label="Tipo de pieza">
         <button data-v="badge">Badge</button><button data-v="pin">Pin</button><button data-v="aro">Aros (par)</button>
       </div>
-      <label class="field" for="inSize"><span>Medida mayor <output id="outSize"></output></span><input type="range" id="inSize" step="1"></label>
+      <label class="field" for="inSize"><span>Medida mayor del dibujo <output id="outSize"></output></span><input type="range" id="inSize" step="1"></label>
       <label class="field" for="selMount"><span>Sujeción</span><select id="selMount"></select></label>
     </section>
 
@@ -282,7 +282,6 @@ td .mono{font-size:11.5px;color:var(--muted)}
       <div class="seg seg-dark" id="segLook" role="group" aria-label="Aspecto">
         <button data-v="pcb">Como placa</button><button data-v="orig">Colores originales</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chkTraces" checked> Pistas</label>
       <button id="btnSim" class="sim" aria-pressed="false">Probar encendido</button>
     </div>
     <div class="stage-wrap">
@@ -642,8 +641,10 @@ function artTransform(){return `translate(${r3(GEO.ox)} ${r3(GEO.oy)}) scale(${G
 
 function computeGeo(){ const vb=ART.vb,m=S.margin;
   if(ART.mode==='layers'){ if(S.outline==='archivo'&&ART.board){ const b=ART.boardBox; Object.assign(GEO,{W:b.w,H:b.h,s:1,ox:vb.x-b.x,oy:vb.y-b.y}); } else Object.assign(GEO,{W:vb.w+2*m,H:vb.h+2*m,s:1,ox:m,oy:m}); return; }
-  if(S.outline==='circulo'){const Dm=S.size,inner=(Dm-2*m)*0.7,s=inner/Math.max(vb.w,vb.h); Object.assign(GEO,{W:Dm,H:Dm,s,ox:(Dm-vb.w*s)/2,oy:(Dm-vb.h*s)/2});}
-  else {const s=(S.size-2*m)/Math.max(vb.w,vb.h); Object.assign(GEO,{W:vb.w*s+2*m,H:vb.h*s+2*m,s,ox:m,oy:m});}
+  /* «Medida mayor» es la del dibujo: el margen se suma por fuera y la placa crece con él */
+  const s=S.size/Math.max(vb.w,vb.h);
+  if(S.outline==='circulo'){const Dm=S.size/0.7+2*m; Object.assign(GEO,{W:Dm,H:Dm,s,ox:(Dm-vb.w*s)/2,oy:(Dm-vb.h*s)/2});}
+  else Object.assign(GEO,{W:vb.w*s+2*m,H:vb.h*s+2*m,s,ox:m,oy:m});
 }
 
 function termoCandidate(){ const A=GEO.W*GEO.H; const used=new Set(S.comps.filter(c=>c.kind==='termo').map(c=>c.el));
@@ -764,7 +765,7 @@ function derive(){
   if(comps.length) parts.push(bat);
   const bh=B.d?B.d/2+1:B.h/2, bw=B.d?B.d/2+1:B.w/2;
   const batPlus={x:bat.x+bw*0.55,y:bat.y};
-  let rail=batPlus;
+  let rail=batPlus, boostParts=[];
   if(boost&&comps.length){ let ux=bat.x+bw+3.5; if(!insideBoard(ux,bat.y)) ux=bat.x-bw-3.5; if(!insideBoard(ux,bat.y)) ux=bat.x; const uy=insideBoard(ux,bat.y)?bat.y:bat.y-bh-3;
     const U={ref:'U3',kind:'ic',x:ux,y:uy,w:2.2,h:1.4,fp:'Package_TO_SOT_SMD:SOT-363_SC-70-6',val:'TPS61220 elevador '+fmt(boost.vout,2)+' V',lcsc:'C15421',side:'B',note:'Eleva la '+B0.short+' a '+fmt(boost.vout,2)+' V'};
     const dx=ux>=bat.x?1:-1; parts.push(U,
@@ -773,7 +774,8 @@ function derive(){
       {ref:'C11',kind:'pas',x:ux+dx*2.6,y:uy,w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'10 µF',side:'B',note:'Salida del elevador'},
       {ref:'R20',kind:'res',x:ux+dx*2.6,y:uy-1.6,w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r1),side:'B',note:'Divisor del elevador (VOUT→FB)'},
       {ref:'R21',kind:'res',x:ux+dx*2.6,y:uy-3.0,w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r2),side:'B',note:'Divisor del elevador (FB→GND)'});
-    tracksB.push({net:'VBAT',w:tw.pwr,...curve(batPlus,U,0.15)}); rail={x:ux+dx*1.2,y:uy}; }
+    boostParts=parts.slice(-6); boostParts.forEach(q=>{ const o=PP(q.ref); if(o){ q.x=o.u*W; q.y=o.v*H; q.manual=true; } });
+    tracksB.push({net:'VBAT',w:tw.pwr,...curve(batPlus,U,0.15)}); rail={x:U.x+dx*1.2,y:U.y}; }
   let mcu=null;
   if(needMCU){ const bx0=bat.x,by0=bat.y; let p={x:bx0,y:by0-bh-4}; if(!insideBoard(p.x,p.y)) p={x:bx0+bw+5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0-bw-5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0,y:by0+bh+4};
     { const q=PP('mcu'); if(q) p={x:q.u*W,y:q.v*H,manual:true}; }
@@ -838,16 +840,17 @@ function derive(){
     if(c.I>=100) warns.push({lv:'info',t:`${c.ref} disipa ~${fmt(c.Vf*c.I/1000,2)} W: deja cobre alrededor de sus pads para que se enfríe.`}); });
   const wins=comps.filter(c=>c.kind==='win');
   comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B').forEach(c=>{ if(!wins.some(w=>winHit(w,c.x,c.y))) warns.push({lv:'warn',t:`La luz de ${c.ref} (reverso) no se verá: no hay una ventana sin cobre encima. Agrégala con «Ventana translúcida» tocando el dibujo sobre el LED.`}); });
-  wins.forEach(w=>{ const hitT=[...tracksF,...tracksB].some(t=>(t.pts||[]).some(p=>winHit(w,p[0],p[1]))); if(hitT) warns.push({lv:'info',t:`Una pista pasa por la ventana ${w.ref} y se verá como una línea oscura. En el pedido para KiCad la ventana es zona prohibida y Copper la rodea.`});
+  wins.forEach(w=>{
     const tz=comps.filter(c=>c.kind==='termo'&&c.zone&&winHit(w,c.zone.x+c.zone.w/2,c.zone.y+c.zone.h/2)).map(c=>c.ref); if(tz.length) warns.push({lv:'warn',t:`La ventana ${w.ref} cae sobre la zona termocrómica ${tz.join(', ')}: sin cobre el calefactor no funciona ahí. Usa formas distintas para cada efecto.`});
     const under=parts.filter(p=>winHit(w,p.x,p.y)).map(p=>p.ref); if(under.length) warns.push({lv:'info',t:`${under.join(', ')} ${under.length>1?'quedan':'queda'} detrás de la ventana ${w.ref} y ${under.length>1?'taparían':'taparía'} la luz. Es provisional: en el pedido la ventana es zona prohibida y KiCad ${under.length>1?'las mueve':'la mueve'}.`});
     if(!w.mask&&fab) warns.push({lv:'info',t:`La ventana ${w.ref} conserva la máscara ${MASK_LBL[S.mask].toLowerCase()}: ${isLight(MASKS[S.mask])?'deja pasar algo de luz':'casi no deja pasar la luz'}. Quítala para ver la fibra.`}); });
   if(wins.length&&!fab) warns.push({lv:'info',t:'En la Makera Z1 cada ventana se fresa quitando el cobre de ambas caras: la fibra queda a la vista.'});
   const movables=[]; if(comps.length) movables.push({key:'bat',ref:'BT1',x:bat.x,y:bat.y,r:bat.r||0,w:bat.w||0,h:bat.h||0,manual:!!bat.manual,label:'Batería '+B.short});
   if(mcu) movables.push({key:'mcu',ref:'U1',x:mcu.x,y:mcu.y,r:0,w:(mcu.w||4)+1.8,h:(mcu.h||4)+0.6,manual:!!mcu.manual,label:'Chip de control '+M.short});
+  boostParts.forEach(q=>movables.push({key:q.ref,ref:q.ref,x:q.x,y:q.y,r:0,w:q.w,h:q.h,manual:!!q.manual,label:q.note,boost:true}));
   const corners=m=>m.r?Array.from({length:12},(_,k)=>[m.x+m.r*Math.cos(k*Math.PI/6),m.y+m.r*Math.sin(k*Math.PI/6)]):[[m.x-m.w/2,m.y-m.h/2],[m.x+m.w/2,m.y-m.h/2],[m.x-m.w/2,m.y+m.h/2],[m.x+m.w/2,m.y+m.h/2]];
-  movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':'El chip de control'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro o usa «Posición automática».`}); });
-  if(movables.length===2&&(movables[0].manual||movables[1].manual)){ const [b,u]=movables, R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); }
+  movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':m.key==='mcu'?'El chip de control':'La pieza del elevador'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro o usa «Posición automática».`}); });
+  if(mcu&&(movables[0].manual||movables[1].manual)){ const [b,u]=movables, R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); }
   mounts.forEach(m=>{ const rr=m.r+0.6; const ok=Array.from({length:12},(_,k)=>insideBoard(m.x+rr*Math.cos(k*Math.PI/6),m.y+rr*Math.sin(k*Math.PI/6))).every(Boolean)&&insideBoard(m.x,m.y);
     if(!ok) warns.push({lv:'crit',t:`La sujeción «${m.label}» queda fuera de la placa o muy pegada al borde. Muévela hacia adentro o usa «Posición automática».`}); });
   if(comps.length&&B.d&&Math.min(W,H)<B.d+3) warns.push({lv:'crit',t:`La ${B.short} mide ${B.d} mm y no cabe en una placa de ${fmt(W)} × ${fmt(H)} mm. Agranda la pieza o cambia la energía.`});
@@ -973,7 +976,7 @@ function drawBack(Dv){
     if(S.sel===c.id) el('circle',{r:4,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:3.6,fill:'transparent'},gg); });
 }
 
-function drawTraces(Dv){ const tf=$('#tracesF'),tb=$('#tracesB'); tf.innerHTML=''; tb.innerHTML=''; const fab=Dv.fab;
+function drawTraces(Dv){ const tf=$('#tracesF'),tb=$('#tracesB'); tf.innerHTML=''; tb.innerHTML=''; return; /* la vista no muestra el cableado: lo trazan Gerber/KiCad al exportar */ const fab=Dv.fab;
   const draw=(g,t,front)=>{ if(!fab) el('path',{d:t.d,fill:'none',stroke:Z1.iso,'stroke-width':t.w+0.35,'stroke-linecap':'round'},g);
     el('path',{d:t.d,fill:'none',stroke:fab?(front?GOLD:traceBackColor()):Z1.bright,'stroke-width':t.w,'stroke-linecap':'round'},g); };
   Dv.tracksF.forEach(t=>draw(tf,t,true)); Dv.tracksB.forEach(t=>draw(tb,t,false));
@@ -1094,7 +1097,6 @@ function renderPanels(){
   { const L=BATT[D.bk].holders||[]; $('#holderRow').hidden=!L.length; $('#selHolder').innerHTML=L.map(h=>`<option value="${h.id}" ${D.HB&&D.HB.id===h.id?'selected':''}>${h.label}</option>`).join(''); }
   { const b0=BATT[D.bk]; $('#boostRow').hidden=!(b0.vhi<1.8&&!b0.supercap); $('#boostVRow').hidden=!D.boost; $('#selBoost').value=S.boost||'auto'; $('#selBoostV').value=S.boostV||'2.0'; }
   $('#btnSim').setAttribute('aria-pressed',String(S.sim)); $('#btnSim').textContent=S.sim?'Detener prueba':'Probar encendido';
-  $('#chkTraces').checked=S.traces;
   const hints={select:'Arrastra componentes, sujeciones, la batería o el chip de control (contornos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
   $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales y KiCad decide su lugar final, salvo la batería y el chip de control si los fijas a mano. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
   renderSel(); renderSummary();
@@ -1121,9 +1123,9 @@ function setMountPos(i,x,y){ if(!D) return; const key=D.mountKey, n=D.mounts.len
   const cur=(S.mountPos||{})[key]; const arr=cur&&cur.length===n?cur.slice():Array(n).fill(null);
   arr[i]=x==null?null:{u:x/GEO.W,v:y/GEO.H}; const mp=Object.assign({},S.mountPos); if(arr.every(a=>!a)) delete mp[key]; else mp[key]=arr; S.mountPos=mp; }
 function setPartPos(key,x,y){ const k=S.product+':'+key, mp=Object.assign({},S.partPos); if(x==null) delete mp[k]; else mp[k]={u:x/GEO.W,v:y/GEO.H}; S.partPos=mp; }
-function renderPartSel(p,m){ p.innerHTML=`<div class="sel-head"><h2>${m.key==='bat'?'Batería':'Chip de control'} <span class="pill">${esc(m.ref)}</span></h2></div>
+function renderPartSel(p,m){ p.innerHTML=`<div class="sel-head"><h2>${m.key==='bat'?'Batería':m.key==='mcu'?'Chip de control':'Elevador'} <span class="pill">${esc(m.ref)}</span></h2></div>
   <div class="calc"><label>X (mm) <input type="number" step="0.1" data-pk="x" value="${r3(m.x)}"></label><label>Y (mm) <input type="number" step="0.1" data-pk="y" value="${r3(m.y)}"></label></div>
-  <p class="note">${esc(m.label)} · va en el reverso. ${m.manual?'Posición manual: arrástrala en la placa o escribe la coordenada (centro, origen arriba a la izquierda).':'Posición automática. Arrástrala en la placa para fijarla a mano.'} Las pistas la siguen.</p>
+  <p class="note">${esc(m.label)} · va en el reverso. ${m.manual?'Posición manual: arrástrala en la placa o escribe la coordenada (centro, origen arriba a la izquierda).':'Posición automática. Arrástrala en la placa para fijarla a mano.'} El cableado se recalcula al exportar.</p>
   <button class="ghost" id="partAuto"${m.manual?'':' disabled'}>Posición automática</button>`; }
 function renderMountSel(p,m){ p.innerHTML=`<div class="sel-head"><h2>Sujeción <span class="pill">${esc(m.label)}</span></h2></div>
   <div class="calc"><label>X (mm) <input type="number" step="0.1" data-mk="x" value="${r3(m.x)}"></label><label>Y (mm) <input type="number" step="0.1" data-mk="y" value="${r3(m.y)}"></label></div>
@@ -1218,7 +1220,6 @@ $('#selBoost').addEventListener('change',e=>{ S.boost=e.target.value; render(); 
 $('#selBoostV').addEventListener('change',e=>{ S.boostV=e.target.value; render(); });
 $('#selHolder').addEventListener('change',e=>{ S.holders=Object.assign({},S.holders,{[D.bk]:e.target.value}); render(); });
 $('#selMcu').addEventListener('change',e=>{S.mcu=e.target.value; render();});
-$('#chkTraces').addEventListener('change',e=>{S.traces=e.target.checked; render();});
 $('#btnSim').addEventListener('click',()=>setSim(!S.sim));
 $('#maskRow').addEventListener('click',e=>{const b=e.target.closest('[data-mask]'); if(b){S.mask=b.dataset.mask; render();}});
 function optChange(t){ const scope=t.dataset.scope,k=t.dataset.k; if(!scope) return; const v=t.dataset.v||t.value;

@@ -119,7 +119,7 @@ en el configurador; el pedido le indica a Copper que las dibuje desde la hoja de
 ## Batería y chip de control a mano
 
 En la vista **Reverso** (o Capas), la batería y el chip de control tienen un contorno punteado: se arrastran o se escriben
-sus coordenadas X/Y en el panel. La posición se guarda por tipo de pieza, entra al deshacer/rehacer, las pistas la siguen
+sus coordenadas X/Y en el panel. La posición se guarda por tipo de pieza, entra al deshacer/rehacer, el cableado de la exportación la sigue
 y el pedido para KiCad la lleva como `posicion_mm` (Copper la respeta). «Posición automática» la devuelve. Las revisiones
 bloquean si quedan fuera de la placa y avisan si el chip queda encima de la batería.
 
@@ -131,3 +131,11 @@ defecto, mínimo consumo para el ATtiny10), 2,1 V o 2,2 V (más margen para LEDs
 Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ), con bobina de 4,7 µH y condensadores de
 10 µF. La autonomía y el pico de corriente se calculan del lado de la pila con 80 % de eficiencia. Se puede desactivar
 («Nunca») y el pedido para KiCad lo describe en `energia.elevador`.
+
+## Margen, vista sin cableado y elevador movible
+
+- «Medida mayor del dibujo» es el tamaño del dibujo; el margen se suma por fuera, así que al subirlo la placa crece.
+- La vista de la placa ya no dibuja pistas: muestra solo piezas, arte y ventanas. Gerber, DXF y el script de KiCad
+  siguen trazando el cableado al exportar.
+- Las piezas del elevador (U3, L1, C10, C11, R20, R21) se mueven igual que la batería y el chip: arrastre en la vista
+  trasera o de capas, X/Y en el panel, «Posición automática», y `posicion_mm` en el pedido.
