@@ -9,12 +9,12 @@ module.exports = async function (t) {
       parts: D.parts.length,
       allFree: D.parts.every((p) => p.free === true),
       groups: document.querySelectorAll('#backLayer .free').length,
-      tag: !!document.querySelector('#backLayer [data-free-label]'),
+      tag: /provisionales/.test($('#hint').textContent) && /KiCad/.test($('#hint').textContent) && !document.querySelector('#backLayer [data-free-label]'),
     }));
     t.ok(r.parts > 0, 'el búho tiene piezas técnicas');
     t.ok(r.allFree, 'free_flag: todas las piezas de derive() llevan free:true');
     t.eq(r.groups, r.parts, 'free_class: un grupo .free por pieza libre');
-    t.ok(r.tag, 'free_label: etiqueta "provisional · la ubica KiCad" en el reverso');
+    t.ok(r.tag, 'free_label: la ayuda del reverso dice que las piezas grises son provisionales (sin texto espejado en la placa)');
 
     // part_selectable: en el reverso, clic sobre el MCU lo selecciona para moverlo a mano (manija de pieza)
     const mcu = page.locator('#backLayer .free[data-free="U1"]');

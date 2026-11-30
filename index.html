@@ -235,7 +235,7 @@ td .mono{font-size:11.5px;color:var(--muted)}
       <div class="seg" id="segProduct" role="group" aria-label="Tipo de pieza">
         <button data-v="badge">Badge</button><button data-v="pin">Pin</button><button data-v="aro">Aros (par)</button>
       </div>
-      <label class="field" for="inSize"><span>Medida mayor del dibujo <output id="outSize"></output></span><input type="range" id="inSize" step="1"></label>
+      <label class="field" for="inSize"><span>Medida del dibujo <output id="outSize"></output></span><input type="range" id="inSize" step="1"></label>
       <label class="field" for="selMount"><span>Sujeción</span><select id="selMount"></select></label>
     </section>
 
@@ -768,18 +768,33 @@ function derive(){
   const bh=B.d?B.d/2+1:B.h/2, bw=B.d?B.d/2+1:B.w/2;
   const batPlus={x:bat.x+bw*0.55,y:bat.y};
   let rail=batPlus, boostParts=[];
-  if(boost&&comps.length){ let ux=bat.x+bw+3.5; if(!insideBoard(ux,bat.y)) ux=bat.x-bw-3.5; if(!insideBoard(ux,bat.y)) ux=bat.x; const uy=insideBoard(ux,bat.y)?bat.y:bat.y-bh-3;
-    const U={ref:'U3',kind:'ic',x:ux,y:uy,w:2.2,h:1.4,fp:'Package_TO_SOT_SMD:SOT-363_SC-70-6',val:'TPS61220 elevador '+fmt(boost.vout,2)+' V',lcsc:'C15421',side:'B',note:'Eleva la '+B0.short+' a '+fmt(boost.vout,2)+' V'};
-    const dx=ux>=bat.x?1:-1; parts.push(U,
-      {ref:'L1',kind:'pas',x:ux,y:uy+2.6,w:2.5,h:2.0,fp:'Inductor_SMD:L_1008_2520Metric',val:'4,7 µH',side:'B',note:'Bobina del elevador (Isat ≥ 0,4 A)'},
-      {ref:'C10',kind:'pas',x:ux-dx*2.6,y:uy,w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'10 µF',side:'B',note:'Entrada del elevador'},
-      {ref:'C11',kind:'pas',x:ux+dx*2.6,y:uy,w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'10 µF',side:'B',note:'Salida del elevador'},
-      {ref:'R20',kind:'res',x:ux+dx*2.6,y:uy-1.6,w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r1),side:'B',note:'Divisor del elevador (VOUT→FB)'},
-      {ref:'R21',kind:'res',x:ux+dx*2.6,y:uy-3.0,w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r2),side:'B',note:'Divisor del elevador (FB→GND)'});
-    boostParts=parts.slice(-6); boostParts.forEach(q=>{ const o=PP(q.ref); if(o){ q.x=o.u*W; q.y=o.v*H; q.manual=true; } });
+  if(boost&&comps.length){
+    /* bloque del elevador: posiciones relativas a U3; se busca un lugar donde el bloque entero quepa sin pisar la pila */
+    const LAY=[['U3',0,0,2.2,1.4],['L1',0,2.6,2.5,2.0],['C10',-2.6,0,1.6,0.8],['C11',2.6,0,1.6,0.8],['R20',2.6,-1.6,1.6,0.8],['R21',2.6,-3.0,1.6,0.8]];
+    const rIn=(x,y,w,h)=>[[x-w/2,y-h/2],[x+w/2,y-h/2],[x-w/2,y+h/2],[x+w/2,y+h/2],[x,y-h/2],[x,y+h/2]].every(([a,b])=>insideBoard(a,b));
+    const onBat=(x,y,w,h)=>bat.r?Math.hypot(Math.max(Math.abs(x-bat.x)-w/2,0),Math.max(Math.abs(y-bat.y)-h/2,0))<bat.r+0.4:(Math.abs(x-bat.x)<bw+w/2+0.4&&Math.abs(y-bat.y)<bh+h/2+0.4);
+    const fits=(ux,uy,dx,dy)=>LAY.every(([,ox,oy,w,h])=>{ const x=ux+dx*ox,y=uy+dy*oy; return rIn(x,y,w+0.4,h+0.4)&&!onBat(x,y,w,h); });
+    const tryAt=(ux,uy)=>{ const sx=ux>=bat.x?1:-1; for(const dx of [sx,-sx]) for(const dy of [1,-1]) if(fits(ux,uy,dx,dy)) return {ux,uy,dx,dy}; return null; };
+    let bb=tryAt(bat.x+bw+3.5,bat.y)||tryAt(bat.x-bw-3.5,bat.y);
+    if(!bb){ const st=Math.max(0.5,Math.max(W,H)/90); let bd=1e9; for(let y=st/2;y<H;y+=st) for(let x=st/2;x<W;x+=st){ const d=Math.hypot(x-bat.x,y-bat.y); if(d>=bd||!insideBoard(x,y)) continue; const f=tryAt(x,y); if(f){ bd=d; bb=f; } } }
+    if(!bb) bb={ux:bat.x+bw+3.5,uy:bat.y,dx:1,dy:1};
+    const dx=bb.dx, dy=bb.dy;
+    const U={ref:'U3',kind:'ic',x:bb.ux,y:bb.uy,w:2.2,h:1.4,fp:'Package_TO_SOT_SMD:SOT-363_SC-70-6',val:'TPS61220 elevador '+fmt(boost.vout,2)+' V',lcsc:'C15421',side:'B',note:'Eleva la '+B0.short+' a '+fmt(boost.vout,2)+' V'};
+    { const o=PP('U3'); if(o){ U.x=o.u*W; U.y=o.v*H; U.manual=true; } }
+    const at=k=>{ const l=LAY.find(r=>r[0]===k); return {x:U.x+dx*l[1],y:U.y+dy*l[2]}; };
+    parts.push(U,
+      {ref:'L1',kind:'pas',...at('L1'),w:2.5,h:2.0,fp:'Inductor_SMD:L_1008_2520Metric',val:'4,7 µH',side:'B',note:'Bobina del elevador (Isat ≥ 0,4 A)'},
+      {ref:'C10',kind:'pas',...at('C10'),w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'10 µF',side:'B',note:'Entrada del elevador'},
+      {ref:'C11',kind:'pas',...at('C11'),w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'10 µF',side:'B',note:'Salida del elevador'},
+      {ref:'R20',kind:'res',...at('R20'),w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r1),side:'B',note:'Divisor del elevador (VOUT→FB)'},
+      {ref:'R21',kind:'res',...at('R21'),w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(boost.r2),side:'B',note:'Divisor del elevador (FB→GND)'});
+    boostParts=parts.slice(-6); boostParts.slice(1).forEach(q=>{ const o=PP(q.ref); if(o){ q.x=o.u*W; q.y=o.v*H; q.manual=true; } });
     tracksB.push({net:'VBAT',w:tw.pwr,...curve(batPlus,U,0.15)}); rail={x:U.x+dx*1.2,y:U.y}; }
   let mcu=null;
-  if(needMCU){ const bx0=bat.x,by0=bat.y; let p={x:bx0,y:by0-bh-4}; if(!insideBoard(p.x,p.y)) p={x:bx0+bw+5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0-bw-5,y:by0}; if(!insideBoard(p.x,p.y)) p={x:bx0,y:by0+bh+4};
+  if(needMCU){ const bx0=bat.x,by0=bat.y; const mw=(M.w||4)/2+1.2, mh=(M.h||4)/2+0.8;
+    const freeOf=(x,y)=>insideBoard(x,y)&&!boostParts.some(q=>Math.abs(q.x-x)<q.w/2+mw&&Math.abs(q.y-y)<q.h/2+mh);
+    const cand=[{x:bx0,y:by0-bh-4},{x:bx0+bw+5,y:by0},{x:bx0-bw-5,y:by0},{x:bx0,y:by0+bh+4},{x:bx0,y:by0-bh-7},{x:bx0,y:by0+bh+7},{x:bx0+bw+5,y:by0-bh-3},{x:bx0-bw-5,y:by0-bh-3},{x:bx0+bw+5,y:by0+bh+3},{x:bx0-bw-5,y:by0+bh+3}];
+    let p=cand.find(c=>freeOf(c.x,c.y))||cand.find(c=>insideBoard(c.x,c.y))||cand[0];
     { const q=PP('mcu'); if(q) p={x:q.u*W,y:q.v*H,manual:true}; }
     mcu={ref:'U1',kind:'mcu',x:p.x,y:p.y,w:M.w,h:M.h,fp:M.fp,val:M.label,lcsc:M.lcsc,side:'B',manual:!!p.manual}; parts.push(mcu);
     const t=curve(rail,mcu,0.15); tracksB.push({net:boost?'VBOOST':'VBAT',w:tw.pwr,...t}); }
@@ -851,7 +866,8 @@ function derive(){
   if(mcu) movables.push({key:'mcu',ref:'U1',x:mcu.x,y:mcu.y,r:0,w:(mcu.w||4)+1.8,h:(mcu.h||4)+0.6,manual:!!mcu.manual,label:'Chip de control '+M.short});
   boostParts.forEach(q=>movables.push({key:q.ref,ref:q.ref,x:q.x,y:q.y,r:0,w:q.w,h:q.h,manual:!!q.manual,label:q.note,boost:true}));
   const corners=m=>m.r?Array.from({length:12},(_,k)=>[m.x+m.r*Math.cos(k*Math.PI/6),m.y+m.r*Math.sin(k*Math.PI/6)]):[[m.x-m.w/2,m.y-m.h/2],[m.x+m.w/2,m.y-m.h/2],[m.x-m.w/2,m.y+m.h/2],[m.x+m.w/2,m.y+m.h/2]];
-  movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':m.key==='mcu'?'El chip de control':'La pieza del elevador'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro o usa «Posición automática».`}); });
+  { const outB=movables.filter(m=>m.boost&&!m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))).map(m=>m.ref); if(outB.length) warns.push({lv:'crit',t:`Las piezas del elevador ${outB.join(', ')} quedan fuera de la placa. En la vista Reverso arrastra U3 (el bloque lo sigue) o cada pieza hasta que calcen; también puedes agrandar el dibujo.`}); }
+  movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':m.key==='mcu'?'El chip de control':'La pieza del elevador'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro en la vista Reverso o usa «Posición automática».`}); });
   if(mcu&&(movables[0].manual||movables[1].manual)){ const [b,u]=movables, R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); }
   mounts.forEach(m=>{ const rr=m.r+0.6; const ok=Array.from({length:12},(_,k)=>insideBoard(m.x+rr*Math.cos(k*Math.PI/6),m.y+rr*Math.sin(k*Math.PI/6))).every(Boolean)&&insideBoard(m.x,m.y);
     if(!ok) warns.push({lv:'crit',t:`La sujeción «${m.label}» queda fuera de la placa o muy pegada al borde. Muévela hacia adentro o usa «Posición automática».`}); });
@@ -972,7 +988,7 @@ function drawBack(Dv){
     if(p.kind==='post'){ el('circle',{cx:p.x,cy:p.y,r:1,fill:PAD},g); el('circle',{cx:p.x,cy:p.y,r:0.5,fill:'#1f2b27'},g); label(g,p.x,p.y+2.4,'broche',1.1); }
     if(p.kind==='mag'){ el('circle',{cx:p.x,cy:p.y,r:p.r,fill:'#737a81',stroke:'#4f555b','stroke-width':0.3},g); label(g,p.x,p.y+0.5,'imán',1.4); }
   });
-  if(Dv.parts.length){ const t=el('text',{'data-free-label':'1',x:Dv.W/2,y:Dv.H+4.2,'text-anchor':'middle','font-size':2.2,fill:'#9aa3ad','font-family':'IBM Plex Mono, monospace'},G); t.textContent='piezas en gris: provisional · la ubica KiCad'; }
+  /* la nota «piezas en gris» va en el texto de ayuda bajo la vista: aquí saldría espejada */
   Dv.comps.filter(c=>c.kind==='button').forEach(c=>{ const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
     el('rect',{x:-2.6,y:-1.8,width:5.2,height:3.6,rx:0.4,fill:'#c3c9cf',stroke:'#7e868e','stroke-width':0.25},gg); el('circle',{r:1.1,fill:'#2a2d30'},gg);
     if(S.sel===c.id) el('circle',{r:4,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:3.6,fill:'transparent'},gg); });
@@ -1024,12 +1040,21 @@ function drawHints(){ const g=$('#hintLayer'); g.innerHTML=''; if(S.view!=='fron
       el('path',{d:[r.outer,...r.holes].map(p=>'M'+p.map(q=>r3(q[0])+' '+r3(q[1])).join('L')+'Z').join(''),fill:'none','fill-rule':'evenodd',stroke:'#ffd27a','stroke-width':0.22,'stroke-dasharray':'0.9 0.6','pointer-events':'none','data-wincand':r.i,class:'pulse'},g); }); }
 }
 function drawEdge(){ const g=$('#edgeLayer'); g.innerHTML=''; if(S.view!=='capas'||!GEO.poly) return; el('polygon',{points:GEO.poly.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ffd25a','stroke-width':0.2,'stroke-dasharray':'1 0.6'},g); }
+const mm1=v=>String(Math.round(v*10)/10).replace('.',',');
 function drawDims(){ const g=$('#dimLayer'); g.innerHTML=''; const W=GEO.W,H=GEO.H,pad=Math.max(W,H)*0.12+6,fs=Math.max(2.2,Math.max(W,H)*0.035); const y=-pad*0.42,x=-pad*0.42; const st={stroke:'#8fb0a4','stroke-width':0.18};
   el('line',{x1:0,y1:y,x2:W,y2:y,...st},g); el('line',{x1:0,y1:y-1,x2:0,y2:y+1,...st},g); el('line',{x1:W,y1:y-1,x2:W,y2:y+1,...st},g);
   el('line',{x1:x,y1:0,x2:x,y2:H,...st},g); el('line',{x1:x-1,y1:0,x2:x+1,y2:0,...st},g); el('line',{x1:x-1,y1:H,x2:x+1,y2:H,...st},g);
-  const t1=el('text',{x:W/2,y:y-fs*0.45,'text-anchor':'middle','font-size':fs,fill:'#cfe0d8','font-family':'IBM Plex Mono, monospace'},g); t1.textContent=fmt(W)+' mm';
-  const t2=el('text',{transform:`translate(${x-fs*0.45} ${H/2}) rotate(-90)`,'text-anchor':'middle','font-size':fs,fill:'#cfe0d8','font-family':'IBM Plex Mono, monospace'},g); t2.textContent=fmt(H)+' mm';
-  if(S.view==='back'){ const t=el('text',{x:W/2,y:H+pad*0.55,'text-anchor':'middle','font-size':fs*0.85,fill:'#8fb0a4','font-family':'IBM Plex Mono, monospace'},g); t.textContent='REVERSO · visto desde atrás'; }
+  const t1=el('text',{x:W/2,y:y-fs*0.45,'text-anchor':'middle','font-size':fs,fill:'#cfe0d8','font-family':'IBM Plex Mono, monospace'},g); t1.textContent='placa '+fmt(W)+' mm';
+  const t2=el('text',{transform:`translate(${x-fs*0.45} ${H/2}) rotate(-90)`,'text-anchor':'middle','font-size':fs,fill:'#cfe0d8','font-family':'IBM Plex Mono, monospace'},g); t2.textContent='placa '+fmt(H)+' mm';
+  /* medida del dibujo: cotas abajo y a la derecha, en ámbar */
+  if(ART.vb&&ART.mode!=='layers'){ const dw=ART.vb.w*GEO.s, dh=ART.vb.h*GEO.s, x0=(W-dw)/2, y0=(H-dh)/2, yb=H+pad*0.28, xr=W+pad*0.28, sa={stroke:'#e0b45a','stroke-width':0.18}, ga={stroke:'#e0b45a','stroke-width':0.1,'stroke-dasharray':'0.8 0.8'};
+    el('line',{x1:x0,y1:y0+dh,x2:x0,y2:yb+1,...ga},g); el('line',{x1:x0+dw,y1:y0+dh,x2:x0+dw,y2:yb+1,...ga},g);
+    el('line',{x1:x0,y1:yb,x2:x0+dw,y2:yb,...sa},g); el('line',{x1:x0,y1:yb-1,x2:x0,y2:yb+1,...sa},g); el('line',{x1:x0+dw,y1:yb-1,x2:x0+dw,y2:yb+1,...sa},g);
+    el('line',{x1:x0+dw,y1:y0,x2:xr+1,y2:y0,...ga},g); el('line',{x1:x0+dw,y1:y0+dh,x2:xr+1,y2:y0+dh,...ga},g);
+    el('line',{x1:xr,y1:y0,x2:xr,y2:y0+dh,...sa},g); el('line',{x1:xr-1,y1:y0,x2:xr+1,y2:y0,...sa},g); el('line',{x1:xr-1,y1:y0+dh,x2:xr+1,y2:y0+dh,...sa},g);
+    const ta=el('text',{x:x0+dw/2,y:yb+fs*1.15,'text-anchor':'middle','font-size':fs*0.9,fill:'#e0b45a','font-family':'IBM Plex Mono, monospace'},g); ta.textContent='dibujo '+mm1(dw)+' mm';
+    const tb=el('text',{transform:`translate(${xr+fs*1.15} ${y0+dh/2}) rotate(90)`,'text-anchor':'middle','font-size':fs*0.9,fill:'#e0b45a','font-family':'IBM Plex Mono, monospace'},g); tb.textContent='dibujo '+mm1(dh)+' mm'; }
+  if(S.view==='back'){ const t=el('text',{x:W/2,y:H+pad*0.55+fs,'text-anchor':'middle','font-size':fs*0.85,fill:'#8fb0a4','font-family':'IBM Plex Mono, monospace'},g); t.textContent='REVERSO · visto desde atrás'; }
 }
 
 /* ---------- Render general ---------- */
@@ -1087,7 +1112,7 @@ function setSeg(id,val){ $$('#'+id+' button').forEach(b=>b.setAttribute('aria-pr
 function renderPanels(){
   const P=PRODUCTS[S.product];
   setSeg('segProduct',S.product); setSeg('segOutline',S.outline); setSeg('segFab',S.fab); setSeg('segView',S.view); setSeg('segLook',S.look);
-  const lay=ART.mode==='layers'; const inS=$('#inSize'); inS.min=P.min; inS.max=P.max; inS.value=S.size; inS.disabled=lay; $('#outSize').textContent=lay?`${fmt(GEO.W)} × ${fmt(GEO.H)} mm (del archivo)`:S.size+' mm';
+  const lay=ART.mode==='layers'; const inS=$('#inSize'); inS.min=P.min; inS.max=P.max; inS.value=S.size; inS.disabled=lay; $('#outSize').textContent=lay?`${fmt(GEO.W)} × ${fmt(GEO.H)} mm (del archivo)`:`ancho ${mm1(ART.vb.w*GEO.s)} × alto ${mm1(ART.vb.h*GEO.s)} mm`; inS.title='Mueve la medida mayor del dibujo; la otra sigue la proporción';
   $('#segOutline [data-v="archivo"]').hidden=!(lay&&ART.board); $('#segOutline [data-v="circulo"]').hidden=lay; $('#inMargin').disabled=S.outline==='archivo'; renderLayerBox();
   $('#inMargin').value=S.margin; $('#outMargin').textContent=fmt(S.margin)+' mm';
   const sm=$('#selMount'); sm.innerHTML=P.mounts.map((m,i)=>`<option value="${i}" ${i===S.mount?'selected':''}>${m.label}</option>`).join('');
@@ -1102,7 +1127,7 @@ function renderPanels(){
   { const b0=BATT[D.bk]; $('#boostRow').hidden=!(b0.vhi<1.8&&!b0.supercap); $('#boostVRow').hidden=!D.boost; $('#selBoost').value=S.boost||'auto'; $('#selBoostV').value=S.boostV||'2.0'; }
   $('#btnSim').setAttribute('aria-pressed',String(S.sim)); $('#btnSim').textContent=S.sim?'Detener prueba':'Probar encendido';
   const hints={select:'Arrastra componentes, sujeciones, la batería o el chip de control (contornos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
-  $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales y KiCad decide su lugar final, salvo la batería y el chip de control si los fijas a mano. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
+  $('#hint').textContent=(S.view==='back'?'Vista del reverso: las piezas en gris son provisionales y KiCad decide su lugar final, salvo la batería, el chip de control y las piezas del elevador si los fijas a mano. Aquí van batería, chip y calefactores. ':S.view==='capas'?'Capas superpuestas: la línea amarilla es el contorno que se exporta. ':'')+hints[S.tool];
   renderSel(); renderSummary();
 }
 function ledElecOpts(scope,pkg,vf,mA){ const k=ledVfKey(pkg,vf), L=ledCurrents(pkg,k), cur=ledI({pkg,vf:k,mA}), o={}; L.forEach(m=>o[m]=m+' mA'+(m>20?' (con MOSFET)':''));

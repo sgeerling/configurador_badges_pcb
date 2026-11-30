@@ -134,8 +134,12 @@ Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ)
 
 ## Margen, vista sin cableado y elevador movible
 
-- «Medida mayor del dibujo» es el tamaño del dibujo; el margen se suma por fuera, así que al subirlo la placa crece.
+- «Medida del dibujo» muestra ancho × alto (el control mueve la medida mayor; la otra sigue la proporción); el margen se suma por fuera, así que al subirlo la placa crece.
 - La vista de la placa ya no dibuja pistas: muestra solo piezas, arte y ventanas. Gerber, DXF y el script de KiCad
   siguen trazando el cableado al exportar.
 - Las piezas del elevador (U3, L1, C10, C11, R20, R21) se mueven igual que la batería y el chip: arrastre en la vista
   trasera o de capas, X/Y en el panel, «Posición automática», y `posicion_mm` en el pedido.
+- La vista acota el dibujo en ámbar (abajo y a la derecha) y la placa en verde (arriba y a la izquierda).
+- El bloque del elevador se ubica solo donde quepa entero, sin pisar la pila ni el chip. Al arrastrar U3 el resto del
+  bloque lo acompaña; cada pieza también se puede mover por separado. Si alguna queda fuera, la revisión lo bloquea y
+  dice cuáles.
