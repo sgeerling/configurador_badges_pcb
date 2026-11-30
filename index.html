@@ -652,7 +652,9 @@ function termoCandidate(){ const A=GEO.W*GEO.H; const used=new Set(S.comps.filte
   c.sort((a,b)=>Math.hypot(a.cx-GEO.W/2,a.cy-GEO.H*0.6)-Math.hypot(b.cx-GEO.W/2,b.cy-GEO.H*0.6)); return c[0]||null;}
 
 /* ---------- Componentes ---------- */
-function pos(c){ if(c.el!=null&&ART.els[c.el]){const b=elMM(ART.els[c.el]); return {x:b.cx,y:b.cy};} return {x:c.u*GEO.W,y:c.v*GEO.H}; }
+/* centro de una superficie (unidades del SVG); las ventanas guardadas antes no traían cx/cy */
+function regC(r){ if(Number.isFinite(r.cx)&&Number.isFinite(r.cy)) return {x:r.cx,y:r.cy}; return polyCentroid(r.outer); }
+function pos(c){ if(c.kind==='win'&&c.region&&c.region.outer){ const q=regC(c.region); return {x:GEO.ox+(q.x-ART.vb.x)*GEO.s,y:GEO.oy+(q.y-ART.vb.y)*GEO.s}; } if(c.el!=null&&ART.els[c.el]){const b=elMM(ART.els[c.el]); return {x:b.cx,y:b.cy};} return {x:c.u*GEO.W,y:c.v*GEO.H}; }
 function addComp(kind,p,elIdx){
   const o=S.opt; const c={id:UID++,kind,u:p.x/GEO.W,v:p.y/GEO.H,el:null};
   /* LEDs, sensores y botones quedan donde se tocan; solo la zona termocrómica y la ventana toman una forma del dibujo */
@@ -663,7 +665,7 @@ function addComp(kind,p,elIdx){
     const hit=winCandidates().filter(r=>inRegion(p.x,p.y,r.outer,r.holes)).sort((a,b)=>a.area-b.area)[0];
     if(!hit){ toast('Las ventanas se eligen entre las superficies negras cerradas del dibujo (marcadas en amarillo).'); return null; }
     const ctr={x:GEO.ox+(hit.src.cx-ART.vb.x)*GEO.s,y:GEO.oy+(hit.src.cy-ART.vb.y)*GEO.s};
-    if(S.comps.some(x=>x.kind==='win'&&x.region&&Math.hypot(x.region.cx-hit.src.cx,x.region.cy-hit.src.cy)<1e-6)){ toast('Esa superficie ya es una ventana.'); return null; }
+    if(S.comps.some(x=>x.kind==='win'&&x.region&&(q=>Math.hypot(q.x-regC(hit.src).x,q.y-regC(hit.src).y)<1e-6)(regC(x.region)))){ toast('Esa superficie ya es una ventana.'); return null; }
     Object.assign(c,{u:ctr.x/GEO.W,v:ctr.y/GEO.H,region:JSON.parse(JSON.stringify(hit.src)),mask:true,silk:false}); }
   if(kind==='termo'){ if(c.el==null&&elIdx==null){} Object.assign(c,{pigment:o.pigment,act:o.act,heater:o.heater}); }
   if(kind==='button') Object.assign(c,{action:o.action});
@@ -703,7 +705,7 @@ async function computeRegions(){ const id=ART.id; ART.regions=null; if(ART.mode=
         while(sp3){ const q=st[--sp3]; hg[q]=1; hc++; const x=q%bw; for(const r of [x>0?q-1:-1,x<bw-1?q+1:-1,q-bw,q+bw]){ if(r<0||r>=bw*bh||g[r]||hl[r]) continue; hl[r]=1; st[sp3++]=r; } }
         if(hc<6) continue; const hp=moore(hg,bw,bh); if(hp.length>=4){ hp.pop(); holes.push(tr(hp)); } }
       const outer=tr(o); const area=Math.abs(polyArea(outer))-holes.reduce((a,h)=>a+Math.abs(polyArea(h)),0); const c=polyCentroid(outer);
-      out.push({outer,holes,area,cx:c[0],cy:c[1]}); }
+      out.push({outer,holes,area,cx:c.x,cy:c.y}); }
     out.sort((a,b)=>b.area-a.area); ART.regions=out;
   }catch(e){ ART.regions=[]; }
   if(id===ART.id) render(); }
@@ -870,7 +872,7 @@ function derive(){
   if(S.product==='aro'&&weight>5) warns.push({lv:'warn',t:`Cada aro pesaría ≈${fmt(weight)} g. Sobre 5 g se vuelve incómodo: reduce tamaño o usa pila CR1220.`});
   if(B.d&&!B.usb&&comps.filter(c=>c.kind==='led').length>8) warns.push({lv:'warn',t:'Más de 8 LEDs con pila de botón se ven tenues y agotan la pila rápido.'});
   if(B.v<3.1&&comps.some(c=>c.kind==='led'&&c.Vf>2.5&&c.Vf<=B.vhi)) warns.push({lv:'info',t:'Con pila de 3 V, los LEDs verde, azul, blanco y rosa quedan casi sin margen de voltaje: lucen bien pero más suaves.'});
-  comps.forEach(c=>{ if(!insideBoard(c.x,c.y)) warns.push({lv:'crit',t:`${c.ref||'Un componente'} quedó fuera de la placa. Arrástralo hacia adentro.`}); });
+  comps.forEach(c=>{ if(c.kind!=='win'&&!insideBoard(c.x,c.y)) warns.push({lv:'crit',t:`${c.ref||'Un componente'} quedó fuera de la placa. Arrástralo hacia adentro.`}); });
   if(GEO.islands) warns.push({lv:'warn',t:'El dibujo tiene partes separadas y la placa sigue solo la silueta principal. Sube el margen para unirlas.'});
   if(GEO.polyNote) warns.push({lv:'warn',t:GEO.polyNote});
   if(B.supercap&&comps.length){
@@ -1018,7 +1020,7 @@ function drawComps(Dv){ const g=$('#compLayer'); g.innerHTML=''; SIM.glow.clear(
 }
 
 function drawHints(){ const g=$('#hintLayer'); g.innerHTML=''; if(S.view!=='front') return;
-  if(S.tool==='win'){ winCandidates().forEach(r=>{ if(S.comps.some(c=>c.kind==='win'&&c.region&&Math.hypot(c.region.cx-r.src.cx,c.region.cy-r.src.cy)<1e-6)) return;
+  if(S.tool==='win'){ winCandidates().forEach(r=>{ if(S.comps.some(c=>c.kind==='win'&&c.region&&(q=>Math.hypot(q.x-regC(r.src).x,q.y-regC(r.src).y)<1e-6)(regC(c.region)))) return;
       el('path',{d:[r.outer,...r.holes].map(p=>'M'+p.map(q=>r3(q[0])+' '+r3(q[1])).join('L')+'Z').join(''),fill:'none','fill-rule':'evenodd',stroke:'#ffd27a','stroke-width':0.22,'stroke-dasharray':'0.9 0.6','pointer-events':'none','data-wincand':r.i,class:'pulse'},g); }); }
 }
 function drawEdge(){ const g=$('#edgeLayer'); g.innerHTML=''; if(S.view!=='capas'||!GEO.poly) return; el('polygon',{points:GEO.poly.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ffd25a','stroke-width':0.2,'stroke-dasharray':'1 0.6'},g); }
