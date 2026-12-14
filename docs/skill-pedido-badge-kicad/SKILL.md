@@ -96,6 +96,20 @@ SC-70-6; 1 VIN, 2 FB, 3 GND, 4 VOUT, 5 L, 6 EN): pila (`+BATT`) → VIN y 10 µF
 (FB–GND), que da `vout_v` = 0,5 V × (1 + R1/R2); EN a VIN. El MCU y los LEDs se alimentan de `VSYS`. Colocar bobina,
 condensadores y divisor pegados al chip (el divisor junto a su GND).
 
+### Entrada de energía (`energia.entrada`) y LiPo pequeñas
+
+- `lipo20` / `lipo40` / `lipo110` / `lipo70` / `lipo180`: mismo bloque que las LiPo (TP4054 + interruptor), pero la PROG sale de
+  `energia.cargador.prog_ohm` (≈0,5 C: 20 mAh → 10 mA → 100 kΩ; 40 mAh → 20 mA → 51 kΩ; 110 mAh → 55 mA → 18 kΩ).
+- Conector de la LiPo (`energia.conector_bateria.tipo`): `ph` JST-PH 2,0 (S2B-PH-SM4-TB), `sh` JST-SH 1,0, `pads` cables soldados
+  (`Connector_Wire:SolderWire-0.15sqmm_1x02_P4mm_D0.5mm_OD1.5mm`). Respetar la polaridad de la LiPo: muchas chinas vienen invertidas.
+- `entrada.tipo` → J1 (huella en `entrada.huella`):
+  `usbc` 16P (CC1/CC2 5,1 kΩ a GND, D+/D− solo si el MCU usa USB) · `usbc6` 6P solo carga (CC 5,1 kΩ) · `microusb` (ID sin conectar) ·
+  `usbcm` USB-C macho vertical (918-118A2021Y40002, CC 5,1 kΩ) · `usbam` USB-A macho (Molex 48037-2200, VBUS/GND; D± sin conectar) ·
+  `jstph` / `jstxh` (pin 1 = +) · `placa` = el USB-C de la ESP32-C3 SuperMini (no hay J1; el cargador toma 5 V de su pin 5V).
+  Si `entrada.macho`, el conector va en el borde inferior y sobresale: el contorno no se recorta.
+- `externa` (sin batería): no hay BT1. J1 entrega `entrada.voltaje_v` directo al riel (+5V por USB, o 3/3,7/4,5/5 V por JST) a través
+  del interruptor si lo hay. Agregar 10 µF en la entrada. Con USB-C hembra: CC 5,1 kΩ.
+
 ## Microcontroladores (`control.mcu`)
 
 Patas por número del encapsulado. Tras `place`, confirmar nombres con `sch_read` (los símbolos importados de EasyEDA usan nombres tipo `PA1`, los de KiCad `PA1/…`).
@@ -109,6 +123,22 @@ Patas por número del encapsulado. Tras `place`, confirmar nombres con `sch_read
 | attiny1616 | C507118 | VDD, GND + EP a GND; 100 nF | PA1–PA7, PB0–PB5, PC0–PC3 (según `sch_read`) | UPDI: PA0 | |
 | esp32c3 | C2838502 | 3V3 desde LDO 3,3 V (ME6211C33, C82942) con 10 µF; GND | IO0, IO1, IO3, IO4, IO5, IO6, IO7, IO10, IO20, IO21 | USB nativo: IO18 (D−), IO19 (D+) al USB-C | EN: 10 kΩ a 3V3 + 1 µF; IO9 con botón BOOT a GND y 10 kΩ pull-up; IO8 pull-up 10 kΩ; antena en el borde, sin cobre debajo. |
 | rp2040 | C2040 | IOVDD/USB_VDD/ADC_AVDD/VREG_VIN a 3,3 V (LDO), VREG_VOUT→DVDD con 1 µF; 100 nF por pata | GPIO0–GPIO25 | USB: D+/D− con 27 Ω al USB-C; BOOTSEL en QSPI_SS a GND con botón | Flash W25Q16JVUXIQ (QSPI), cristal 12 MHz + 2×15 pF + 1 kΩ; RUN 10 kΩ a 3V3. |
+
+### ESP32-C3 SuperMini (`c3supermini`, `control.huella_aproximada: true`)
+
+Placa de 22,5 × 18 mm soldada al reverso por dos filas de 8 pines (paso 2,54 mm, filas a ~15,24 mm): dibujar la huella
+`badge:ESP32-C3_SuperMini` midiendo la placa real. Alimentación por su pin **5V** (3,5–5,5 V; su LDO da 3,3 V) y GND.
+Con LiPo: LiPo → interruptor → diodo B5819W (SOD-123) → 5V, para que su USB-C no cargue la LiPo sin control. Se programa por su
+USB-C (no hay pads de programación). GPIO libres: 0–7, 10, 20, 21 (evitar 8 y 9: arranque y LED).
+
+### Temporizadores (`tlc555`, `ne555`, `tlc556`; `control.temporizador`)
+
+Sin programación: astable con R1 (VCC–DIS), R2 (DIS–THR=TRIG), C (THR/TRIG–GND), RESET a VCC, 100 nF de VCC a GND; NE555 además
+10 nF en CONT. Valores en `temporizador.r1_ohm`, `r2_ohm`, `c_uf` (f = 1,44 / ((R1 + 2·R2)·C)).
+LEDs con `funcion.control: "temporizador"`: `salida A` = OUT → R → LED → GND. En modo `alterno` (555), los de `salida B` van
+VCC → R → LED → OUT (encienden cuando OUT está en bajo). TLC556: salida A con el primer oscilador y B con `temporizador.segundo`.
+TLC555/556 (2–15 V) funcionan con CR2032; NE555 necesita 4,5 V (USB o 3 pilas). Corriente por salida: TLC555 entrega 10 mA en alto
+y absorbe 100 mA en bajo; NE555 ~200 mA.
 
 ## Lecciones del búho (2026-11-24)
 

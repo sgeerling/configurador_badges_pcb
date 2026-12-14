@@ -243,6 +243,50 @@
             "string",
             "null"
           ]
+        },
+        "huella_aproximada": {
+          "type": "boolean",
+          "description": "La huella del control no está en KiCad (p. ej. ESP32-C3 SuperMini): dibujarla desde la placa real."
+        },
+        "temporizador": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "555/556 astable: R1 VCC–DIS, R2 DIS–THR/TRIG, C THR/TRIG–GND, RESET a VCC, CONT con 10 nF a GND (NE555). f = 1,44/((R1+2·R2)·C). Grupo A: salida→R→LED→GND; grupo B (modo alterno, 555): VCC→R→LED→salida.",
+          "properties": {
+            "chip": {
+              "type": "string"
+            },
+            "modo": {
+              "enum": [
+                "juntos",
+                "alterno",
+                "dos_ritmos"
+              ]
+            },
+            "frecuencia_hz": {
+              "type": "number"
+            },
+            "ciclo": {
+              "type": "number"
+            },
+            "r1_ohm": {
+              "type": "number"
+            },
+            "r2_ohm": {
+              "type": "number"
+            },
+            "c_uf": {
+              "type": "number"
+            },
+            "segundo": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          }
         }
       }
     },
@@ -256,16 +300,20 @@
       "properties": {
         "tipo": {
           "enum": [
-            "cr2032",
-            "cr1220",
             "cr1130",
-            "lr1130",
-            "sr1130",
-            "sr421",
-            "lipo70",
+            "cr1220",
+            "cr2032",
+            "externa",
+            "lipo110",
             "lipo180",
+            "lipo20",
+            "lipo40",
+            "lipo70",
+            "lr1130",
+            "sc15f",
             "sc1f",
-            "sc15f"
+            "sr1130",
+            "sr421"
           ]
         },
         "lcsc": {
@@ -361,6 +409,93 @@
             },
             "vin_v": {
               "type": "number"
+            }
+          }
+        },
+        "entrada": {
+          "type": "object",
+          "description": "Por dónde entra la energía. usb=true: 5 V por USB (CC1/CC2 con 5,1 kΩ a GND si es USB-C hembra). macho=true: el conector sobresale del borde para enchufarlo. tipo 'placa': el USB-C de la ESP32-C3 SuperMini (no hay J1). JST: batería o portapilas externo a voltaje_v.",
+          "required": [
+            "tipo",
+            "usb"
+          ],
+          "properties": {
+            "tipo": {
+              "enum": [
+                "ninguna",
+                "usbc",
+                "usbc6",
+                "microusb",
+                "usbcm",
+                "usbam",
+                "jstph",
+                "jstxh",
+                "placa"
+              ]
+            },
+            "conector": {
+              "type": "string"
+            },
+            "huella": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lcsc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "usb": {
+              "type": "boolean"
+            },
+            "macho": {
+              "type": "boolean"
+            },
+            "voltaje_v": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "cargador": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Cargador de LiPo TP4054: VCC←entrada USB, BAT→LiPo, PROG con prog_ohm a GND (I = 1000 V / R).",
+          "properties": {
+            "chip": {
+              "const": "TP4054"
+            },
+            "corriente_ma": {
+              "type": "number"
+            },
+            "prog_ohm": {
+              "type": "number"
+            }
+          }
+        },
+        "conector_bateria": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Cómo se une la LiPo a la placa: ph (JST-PH 2,0), sh (JST-SH 1,0) o pads (cables soldados).",
+          "properties": {
+            "tipo": {
+              "enum": [
+                "ph",
+                "sh",
+                "pads"
+              ]
+            },
+            "huella": {
+              "type": "string"
             }
           }
         }
@@ -498,7 +633,11 @@
             "type": "string"
           },
           "desde": {
-            "const": "MCU"
+            "enum": [
+              "MCU",
+              "TEMPORIZADOR_A",
+              "TEMPORIZADOR_B"
+            ]
           },
           "hacia": {
             "type": "string"

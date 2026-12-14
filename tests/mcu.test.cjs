@@ -32,7 +32,7 @@ module.exports = async function (t) {
     r = await page.evaluate(() => bomRows(D).map((x) => x.val + ' ' + (x.note || '')).join(' | '));
     t.ok(/ATtiny412/.test(r) && /C1337190/.test(r), 'bom_has_mcu: BOM con ATtiny412 y C1337190');
     r = await page.evaluate(() => [...document.querySelectorAll('#selMcu option')].map((o) => o.value));
-    t.eq(r, ['auto', 'ninguno', 'attiny10', 'attiny202', 'attiny412', 'ch32v003j4', 'ch32v003f4', 'attiny1616', 'esp32c3', 'rp2040'], 'selector #selMcu con todas las opciones');
+    t.eq(r, ['auto', 'ninguno', 'attiny10', 'attiny202', 'attiny412', 'ch32v003j4', 'ch32v003f4', 'attiny1616', 'esp32c3', 'c3supermini', 'tlc555', 'ne555', 'tlc556', 'rp2040'], 'selector #selMcu con todas las opciones');
     t.eq(errors.length, 0, 'sin errores de página: ' + errors.join(' | '));
   } finally {
     await browser.close();

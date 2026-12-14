@@ -143,3 +143,15 @@ Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ)
 - El bloque del elevador se ubica solo donde quepa entero, sin pisar la pila ni el chip. Al arrastrar U3 el resto del
   bloque lo acompaña; cada pieza también se puede mover por separado. Si alguna queda fuera, la revisión lo bloquea y
   dice cuáles.
+
+## Fuentes de energía y controladores (dic. 2026)
+
+- **Entrada de energía** separada de la batería: USB-C hembra (16P o 6P solo carga), micro-USB, USB-C macho, USB-A macho,
+  JST-PH 2,0 y JST-XH 2,5 (portapilas o LiPo externa a 3, 3,7, 4,5 o 5 V). Con pila de botón no se ofrece.
+- **Sin batería**: la pieza funciona enchufada; el conector reemplaza a la pila y la autonomía es ilimitada.
+- **LiPo pequeñas**: 20, 40 y 110 mAh (además de 70 y 180), con conector JST-PH, JST-SH o soldadas a pads. El cargador TP4054
+  ajusta su resistencia PROG a ~0,5 C.
+- **Controladores**: ESP32-C3 SuperMini (placa con USB-C propio, que también puede alimentar la pieza) y temporizadores TLC555,
+  NE555 y TLC556 para parpadear LEDs sin programar (ritmo elegible, LEDs juntos o alternados, dos ritmos con el 556).
+- **Dónde comprar en Chile**: bajo «Control» aparece dónde conseguir la batería, el conector y el controlador elegidos.
+

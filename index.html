@@ -267,10 +267,17 @@ td .mono{font-size:11.5px;color:var(--muted)}
       </div>
       <div id="maskRow" class="swatches"></div>
       <label class="field" for="selBatt"><span>Energía</span><select id="selBatt"></select></label>
+      <label class="field" for="selBatConn" id="batConnRow"><span>Conector de la LiPo</span><select id="selBatConn"></select></label>
+      <label class="field" for="selInput" id="inputRow"><span>Entrada de energía</span><select id="selInput"></select></label>
+      <label class="field" for="selExtV" id="extVRow"><span>Voltaje que llega por el conector</span><select id="selExtV"></select></label>
       <label class="field" for="selHolder" id="holderRow"><span>Soporte de la pila</span><select id="selHolder"></select></label>
       <label class="field" for="selBoost" id="boostRow"><span>Elevador de voltaje (TPS61220)</span><select id="selBoost"><option value="auto">Automático: si la pila no alcanza</option><option value="off">Nunca</option></select></label>
       <label class="field" for="selBoostV" id="boostVRow"><span>Salida del elevador</span><select id="selBoostV"><option value="2.0">2,0 V (ATtiny10, mínimo consumo)</option><option value="2.1">2,1 V</option><option value="2.2">2,2 V (más margen para LEDs rojos)</option></select></label>
       <label class="field" for="selMcu"><span>Control</span><select id="selMcu"></select></label>
+      <label class="field" for="selTimerHz" id="timerHzRow"><span>Ritmo del parpadeo</span><select id="selTimerHz"></select></label>
+      <label class="field" for="selTimerMode" id="timerModeRow"><span>LEDs con el temporizador</span><select id="selTimerMode"><option value="juntos">Todos juntos</option><option value="alterno">Alternados (mitad y mitad)</option></select></label>
+      <label class="field" for="selTimerHz2" id="timerHz2Row"><span>Ritmo del segundo grupo</span><select id="selTimerHz2"></select></label>
+      <p class="note" id="buyNote"></p>
     </section>
   </aside>
 
@@ -453,11 +460,45 @@ const BATT={
   sr421:{label:'Pila SR421SW / 348 · 1,55 V, 12 mAh',short:'SR421SW',vlo:1.2,vhi:1.55,d:4.8,fp:'badge:BatteryHolder_Keystone_2994_1x4.8mm',mAh:12,v:1.55,g:0.14,maxmA:1,
     holders:[{id:'k2994',label:'Keystone 2994 (hoja K75P8) · SMD',mpn:'2994',mfr:'Keystone',mount:'SMD',fp:'badge:BatteryHolder_Keystone_2994_1x4.8mm',aprox:true,hoja:'Keystone K75P8',pads:'coin',tab:[1.0,1.4],tabOff:1.2,neg:3.2},
              {id:'k2995',label:'Keystone 2995 · THT',mpn:'2995',mfr:'Keystone',mount:'THT',fp:'badge:BatteryHolder_Keystone_2995_1x4.8mm',aprox:true,hoja:'Keystone 2995',pads:'coin-tht',drill:0.9,tabOff:1.2,neg:3.2}]},
-  lipo70:{label:'LiPo 301020 · 70 mAh + USB-C',short:'LiPo 70 mAh',vlo:3.0,vhi:4.2,w:10,h:20,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:70,v:3.7,g:2.0,maxmA:70,usb:true},
-  lipo180:{label:'LiPo 402030 · 180 mAh + USB-C',short:'LiPo 180 mAh',vlo:3.0,vhi:4.2,w:20,h:30,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:180,v:3.7,g:4.2,maxmA:180,usb:true},
+  /* LiPo de 1 celda (3,7 V). «cl»: dónde se consigue en Chile; sin «cl» se importa (AliExpress). Se cargan con TP4054 desde la entrada USB. */
+  lipo20:{label:'LiPo 301010 · 20 mAh (importada)',short:'LiPo 20 mAh',vlo:3.0,vhi:4.2,w:10,h:10,fp:'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal',mAh:20,v:3.7,g:0.6,maxmA:20,usb:true,lipo:true,
+    buy:'importada (AliExpress, «LiPo 301010 20mAh»): no la encontramos en tiendas chilenas'},
+  lipo40:{label:'LiPo 451313 · 40 mAh (importada)',short:'LiPo 40 mAh',vlo:3.0,vhi:4.2,w:13,h:13,fp:'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal',mAh:40,v:3.7,g:1.0,maxmA:40,usb:true,lipo:true,
+    buy:'importada (AliExpress o UNIT Electronics, «LiPo 451313 40mAh»)'},
+  lipo110:{label:'LiPo 110 mAh e-textil, conector PH (en Chile)',short:'LiPo 110 mAh',vlo:3.0,vhi:4.2,w:15,h:25,fp:'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal',mAh:110,v:3.7,g:2.6,maxmA:220,usb:true,lipo:true,
+    cl:'Zambeca (zambeca.cl, «Batería de ión litio 110mAh e-textiles», conector JST-PH)'},
+  lipo70:{label:'LiPo 301020 · 70 mAh (importada)',short:'LiPo 70 mAh',lipo:true,buy:'importada (AliExpress, «LiPo 301020»)',vlo:3.0,vhi:4.2,w:10,h:20,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:70,v:3.7,g:2.0,maxmA:70,usb:true},
+  lipo180:{label:'LiPo 402030 · 180 mAh (importada)',short:'LiPo 180 mAh',lipo:true,buy:'importada (AliExpress, «LiPo 402030»); en Chile hay desde 250 mAh (502030) en Mercado Libre',vlo:3.0,vhi:4.2,w:20,h:30,fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal',mAh:180,v:3.7,g:4.2,maxmA:180,usb:true},
   sc1f:{label:'Supercondensador 1 F 5,5 V + USB-C',short:'Supercap 1 F',lcsc:'C7461329',supercap:true,F:1,vCharge:5.0,vlo:2.7,vhi:5.0,d:19.5,fp:'Capacitor_THT:CP_Radial_D20.0mm_P5.00mm',mAh:0,v:5.0,g:2.5,maxmA:300,usb:true},
-  sc15f:{label:'Supercondensador 15 F 2,7 V + USB-C',short:'Supercap 15 F',lcsc:'C24833990',supercap:true,F:15,vCharge:2.5,vlo:1.8,vhi:2.5,w:12.5,h:25,fp:'Capacitor_THT:CP_Radial_D12.5mm_P5.00mm',mAh:0,v:2.5,g:7,maxmA:500,usb:true}
+  sc15f:{label:'Supercondensador 15 F 2,7 V + USB-C',short:'Supercap 15 F',lcsc:'C24833990',supercap:true,F:15,vCharge:2.5,vlo:1.8,vhi:2.5,w:12.5,h:25,fp:'Capacitor_THT:CP_Radial_D12.5mm_P5.00mm',mAh:0,v:2.5,g:7,maxmA:500,usb:true},
+  /* sin batería: la energía llega por la entrada (USB 5 V o un portapilas / LiPo externo por JST) */
+  externa:{label:'Sin batería: alimentación por el conector',short:'conector',ext:true,vlo:4.75,vhi:5.25,v:5,w:8,h:7,fp:'',mAh:Infinity,g:0,maxmA:500},
 };
+/* Entradas de energía (dónde se enchufa la placa). USB = 5 V; JST = batería o portapilas externo. Huellas de la biblioteca de KiCad 10. */
+const INPUTS={
+  ninguna:{label:'Ninguna (solo la pila)',short:'sin entrada'},
+  usbc:{label:'USB-C hembra 16P (carga y datos)',short:'USB-C',fp:'Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal',w:9,h:7.3,usb:true,cc:true,data:true,g:0.65,
+    cl:'conector USB-C hembra para PCB en Mercado Libre Chile'},
+  usbc6:{label:'USB-C hembra 6P (solo carga, más fácil de soldar)',short:'USB-C 6P',fp:'Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal',w:8.9,h:7.3,usb:true,cc:true,g:0.5,
+    cl:'USB-C 6 pines (solo carga) en Mercado Libre Chile'},
+  microusb:{label:'Micro-USB hembra',short:'Micro-USB',fp:'Connector_USB:USB_Micro-B_XKB_U254-051T-4BH83-F1S',lcsc:'C397452',w:8,h:5.5,usb:true,data:true,g:0.3,
+    cl:'micro-USB hembra SMD en Mercado Libre Chile'},
+  usbcm:{label:'USB-C macho (la pieza se enchufa directo al cargador)',short:'USB-C macho',fp:'Connector_USB:USB_C_Plug_ShenzhenJingTuoJin_918-118A2021Y40002_Vertical',lcsc:'C399939',w:9,h:7,usb:true,plug:true,g:0.8,
+    buy:'importado (LCSC C399939); en Chile hay USB-C macho para soldar a cable'},
+  usbam:{label:'USB-A macho (se enchufa al computador o cargador)',short:'USB-A macho',fp:'Connector_USB:USB_A_Molex_48037-2200_Horizontal',w:12.5,h:14,usb:true,plug:true,g:1.8,
+    cl:'USB-A macho para PCB o para soldar en Mercado Libre Chile'},
+  jstph:{label:'JST-PH 2,0 mm (batería o portapilas externo)',short:'JST-PH',fp:'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal',w:7.9,h:7,ext:true,g:0.2,
+    cl:'JST-PH 2,0 mm: Mercado Libre Chile (es el conector de casi todas las LiPo chicas)'},
+  jstxh:{label:'JST-XH 2,5 mm (portapilas externo)',short:'JST-XH',fp:'Connector_JST:JST_XH_S2B-XH-A_1x02_P2.50mm_Horizontal',w:7.5,h:11,ext:true,g:0.4,
+    cl:'JST-XH 2,54 mm: kits de conectores en Mercado Libre Chile'},
+  placa:{label:'USB-C de la ESP32-C3 SuperMini',short:'USB-C de la SuperMini',usb:true,onMcu:true,w:0,h:0,g:0}
+};
+/* voltaje de lo que llega por un conector JST */
+const EXTV={'3.0':{label:'3 V (2 pilas AA o AAA)',v:3.0,vlo:2.0,vhi:3.2},'3.7':{label:'3,7 V (LiPo externa)',v:3.7,vlo:3.0,vhi:4.2},'4.5':{label:'4,5 V (3 pilas AA o AAA)',v:4.5,vlo:3.0,vhi:4.8},'5.0':{label:'5 V (power bank o fuente)',v:5.0,vlo:4.75,vhi:5.25}};
+/* conector entre la placa y la LiPo */
+const BATCONN={ph:{label:'JST-PH 2,0 mm (el de casi todas las LiPo)',fp:'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal'},
+  sh:{label:'JST-SH 1,0 mm (más chico)',fp:'Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal'},
+  pads:{label:'Soldada a pads (sin conector, más liviano)',fp:'Connector_Wire:SolderWire-0.15sqmm_1x02_P4mm_D0.5mm_OD1.5mm'}};
 const MCUS={
   ninguno:{label:'Sin microcontrolador',short:'Ninguno',lcsc:null,pkg:'',pins:0,vmin:0,vmax:99,extras:[],prog:null,w:0,h:0,fp:'',mA:0},
   attiny10:{label:'ATtiny10',short:'ATtiny10',lcsc:'C128438',pkg:'SOT-23-6',pins:3,vmin:1.8,vmax:5.5,extras:[],prog:'TPI',w:3,h:3,fp:'Package_TO_SOT_SMD:SOT-23-6',mA:1},
@@ -467,6 +508,15 @@ const MCUS={
   ch32v003f4:{label:'CH32V003F4P6',short:'CH32V003F4',lcsc:'C5187096',pkg:'TSSOP-20',pins:16,vmin:2.7,vmax:5.5,extras:[],prog:'SWIO',w:6.5,h:4.4,fp:'Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',mA:2},
   attiny1616:{label:'ATtiny1616',short:'ATtiny1616',lcsc:'C507118',pkg:'QFN-20',pins:17,vmin:1.8,vmax:5.5,extras:[],prog:'UPDI',w:3,h:3,fp:'Package_DFN_QFN:QFN-20-1EP_3x3mm_P0.4mm_EP1.65x1.65mm',mA:1},
   esp32c3:{label:'ESP32-C3-MINI-1 (WiFi/Bluetooth)',short:'ESP32-C3',lcsc:'C2838502',pkg:'Módulo 13,2×16,6',pins:13,vmin:3.0,vmax:3.6,extras:['regulador 3,3 V'],prog:'USB',w:13.2,h:16.6,fp:'RF_Module:ESP32-C3-MINI-1',mA:25,manualOnly:true},
+  c3supermini:{label:'ESP32-C3 SuperMini (placa WiFi/Bluetooth, en Chile)',short:'C3 SuperMini',lcsc:null,pkg:'Placa 22,5 × 18 mm',pins:11,vmin:3.5,vmax:5.5,extras:['placa con regulador y USB-C propio'],prog:'USB-C de la placa',w:18,h:22.5,fp:'badge:ESP32-C3_SuperMini',mA:80,manualOnly:true,supermini:true,aprox:true,
+    cl:'Altronics, Mechatronic Store o MFVH Electrónica («ESP32-C3 Super Mini», ~$6.000–8.000)'},
+  /* temporizadores: sin programar, solo parpadeo. src/sink = mA que entrega la salida en alto / bajo */
+  tlc555:{label:'TLC555 temporizador CMOS (parpadeo, sin programar)',short:'TLC555',lcsc:null,pkg:'SOIC-8',pins:1,vmin:2.0,vmax:15,extras:[],prog:null,w:4.9,h:3.9,fp:'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',mA:0.25,manualOnly:true,timer:1,src:10,sink:100,
+    buy:'importado (Mouser/DigiKey o AliExpress «TLC555»); en Chile es más fácil el NE555'},
+  ne555:{label:'NE555 temporizador clásico (parpadeo, 4,5–16 V)',short:'NE555',lcsc:null,pkg:'SOIC-8',pins:1,vmin:4.5,vmax:16,extras:[],prog:null,w:4.9,h:3.9,fp:'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',mA:3,manualOnly:true,timer:1,src:200,sink:200,
+    cl:'MCI Electronics y casi todas las tiendas de electrónica (también en DIP-8)'},
+  tlc556:{label:'TLC556 doble temporizador CMOS (dos ritmos)',short:'TLC556',lcsc:null,pkg:'SOIC-14',pins:2,vmin:2.0,vmax:15,extras:[],prog:null,w:3.9,h:8.7,fp:'Package_SO:SOIC-14_3.9x8.7mm_P1.27mm',mA:0.5,manualOnly:true,timer:2,src:10,sink:100,
+    buy:'importado (Mouser/DigiKey o AliExpress «TLC556»)'},
   rp2040:{label:'RP2040',short:'RP2040',lcsc:'C2040',pkg:'QFN-56',pins:26,vmin:3.3,vmax:3.3,extras:['regulador 3,3 V','flash 2 MB','cristal 12 MHz'],prog:'USB',w:7,h:7,fp:'Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm',mA:20,manualOnly:true}
 };
 const MCU_AUTO=['ninguno','attiny10','attiny202','ch32v003j4','attiny412','ch32v003f4','attiny1616'];
@@ -476,7 +526,8 @@ function fitsSilhouette(B){ if(!GEO.poly) return true; const key=traceKey+'|'+(B
   let ok=false; for(const sh of shapes){ for(let y=0;y<=GEO.H&&!ok;y+=0.75) for(let x=0;x<=GEO.W&&!ok;x+=0.75){ if(!insideBoard(x,y)) continue; if(sh.every(([dx,dy])=>insideBoard(x+dx,y+dy))) ok=true; } if(ok) break; }
   GEO.fitCache[key]=ok; return ok; }
 function pinsNeeded(comps){ let n=0; comps.forEach(c=>{ if(c.kind==='led'&&c.beh!=='fijo') n++; if(c.kind==='touch'||c.kind==='termo') n++; if(c.kind==='button'&&c.action==='modo') n++; }); if(comps.some(c=>c.kind==='rgb')) n++; return n; }
-function mcuFits(m,B){ if(m.extras.includes('regulador 3,3 V')) return !!B.usb&&!B.supercap; return m.vmin<=B.vlo&&m.vmax>=B.vhi; }
+function mcuFits(m,B){ if(m.supermini) return (!!B.lipo)||(!!B.ext&&B.vlo>=3.4);
+  if(m.extras.includes('regulador 3,3 V')) return (!!B.usb&&!B.supercap)||(!!B.ext&&B.vlo>=3.4); return m.vmin<=B.vlo&&m.vmax>=B.vhi; }
 const FR4='#d8cf9f'; /* fibra de vidrio sin cobre ni máscara, vista con luz */
 const SIDES={F:'Frente',B:'Reverso (la luz atraviesa la fibra)'};
 const MASKS={negro:'#141518',verde:'#1d5a39',morado:'#4a2a6a',azul:'#1c3d70',rojo:'#86201f',blanco:'#ecece6',amarillo:'#d2ab1c'};
@@ -592,7 +643,24 @@ function boostCalc(v){ let best=null; E24.forEach(m=>[100000,1000000].forEach(de
     if(!best||err<best.err-1e-6||(Math.abs(err-best.err)<1e-6&&Math.abs(r2-200000)<Math.abs(best.r2-200000))) best={r1,r2,vo,err}; }));
   return {chip:'TPS61220',mpn:'TPS61220DCKR',lcsc:'C15421',vset:v,vout:Math.round(best.vo*1000)/1000,r1:best.r1,r2:best.r2,L:4.7,C:10}; }
 function e24(r){ if(r<=0) return 0; const dec=Math.pow(10,Math.floor(Math.log10(r))); const m=r/dec; const v=E24.find(x=>x>=m-1e-9)||10; return Math.round(v*dec*100)/100;}
-const ohm=r=>r===0?'0 Ω (puente)':r>=1000?fmt(r/1000,r%1000?1:0)+' kΩ':Math.round(r)+' Ω';
+const ohm=r=>r===0?'0 Ω (puente)':r>=1e6?fmt(r/1e6,r%1e6?1:0)+' MΩ':r>=1000?fmt(r/1000,r%1000?1:0)+' kΩ':Math.round(r)+' Ω';
+const capLbl=C=>C>=1e-6?fmt(C*1e6,C*1e6%1?1:0)+' µF':fmt(C*1e9,0)+' nF';
+/* 555 astable: t_alto = 0,693·(R1+R2)·C, t_bajo = 0,693·R2·C. Con R1 = 1 kΩ queda ~50 %.
+   El CMOS (TLC555/556) prefiere resistencias altas (menos consumo); el NE555 ~100 kΩ. */
+/* dónde comprar en Chile la energía, la entrada y el control elegidos */
+function buyNote(d){ if(!d.comps.length) return ''; const b=BATT[d.bk], L=[];
+  const coin='pila en supermercados, farmacias y relojerías; portapilas en MCI Electronics o Mercado Libre Chile';
+  if(!b.ext) L.push(`${b.short}: ${b.cl?'en Chile, '+b.cl:b.buy?b.buy:b.d&&!b.supercap?coin:'consultar en Mercado Libre Chile'}`);
+  if(d.IN&&d.inId!=='ninguna'&&!d.IN.onMcu) L.push(`${d.IN.short}: ${d.IN.cl?'en Chile, '+d.IN.cl:d.IN.buy||''}`);
+  if(d.B.lipo) L.push('cargador TP4054: chip suelto importado; en Chile hay módulos TP4056 en Mercado Libre');
+  if(d.M&&d.needMCU&&(d.M.cl||d.M.buy)) L.push(`${d.M.short}: ${d.M.cl?'en Chile, '+d.M.cl:d.M.buy}`);
+  return L.length?'Dónde comprar en Chile — '+L.join(' · '):''; }
+function timerCalc(f,M){ const T=1/Math.max(0.05,f), cmos=M.src<=10; let best=null;
+  for(const C of [1e-7,2.2e-7,4.7e-7,1e-6,2.2e-6,4.7e-6,1e-5,2.2e-5]){ const R2=e24(0.5*T/(0.693*C)), R1=1000;
+    if(R2<4700||R2>(cmos?2.2e6:1e6)) continue;
+    const c={R1,R2,C,f:1.44/((R1+2*R2)*C),duty:(R1+R2)/(R1+2*R2)};
+    if(!best||(cmos?R2>best.R2:Math.abs(Math.log(R2/1e5))<Math.abs(Math.log(best.R2/1e5)))) best=c; }
+  return best; }
 
 /* ---------- Arte ---------- */
 function sanitizeAndLoad(text,name){
@@ -734,7 +802,12 @@ function derive(){
     heatPeak+=c.heatI; });
   let bk=S.battery; const auto=bk==='auto';
   if(auto){ if(has('termo')) bk=heatPeak>55?'lipo180':'lipo70'; else bk=(S.product==='badge'&&Math.min(W,H)>=26)?'cr2032':'cr1220'; }
-  const B0=BATT[bk], active=comps.some(c=>['led','rgb','termo','touch','button'].includes(c.kind));
+  /* entrada de energía: USB (5 V) o JST (batería/portapilas externo). Las pilas de botón no llevan entrada. */
+  const BK=BATT[bk]; let inId=S.input||'auto';
+  if(!BK.usb&&!BK.ext) inId='ninguna';
+  else if(inId==='auto'||inId==='ninguna'||!INPUTS[inId]||(inId==='placa'&&S.mcu!=='c3supermini')) inId=(BK.ext&&S.mcu==='c3supermini')?'placa':'usbc';
+  const IN=INPUTS[inId];
+  const B0=BK.ext?Object.assign({},BK,IN.ext?EXTV[S.extV||'3.7']:{v:5,vlo:4.75,vhi:5.25},{short:IN.short,w:Math.max(IN.w,1),h:Math.max(IN.h,1),fp:IN.fp||''}):BK, active=comps.some(c=>['led','rgb','termo','touch','button'].includes(c.kind));
   const boost=(S.boost||'auto')!=='off'&&!B0.supercap&&!B0.usb&&B0.vhi<1.8&&active?boostCalc(+(S.boostV||'2.0')):null;
   /* con elevador, el circuito ve su salida; la pila entrega la misma energía con 80 % de eficiencia */
   const B=boost?Object.assign({},B0,{v:boost.vout,vlo:boost.vout,vhi:boost.vout,mAh:B0.mAh*B0.v*BOOST_EFF/boost.vout,maxmA:B0.maxmA*B0.v*BOOST_EFF/boost.vout}):B0, Vb=B.v, HB=holderOf(bk);
@@ -742,14 +815,19 @@ function derive(){
   if(mcuAuto) mcuId=pinsReq?(MCU_AUTO.find(id=>id!=='ninguno'&&MCUS[id].pins>=pinsReq&&mcuFits(MCUS[id],B))||null):'ninguno';
   const M=mcuId?MCUS[mcuId]:null; const needMCU=!!M&&mcuId!=='ninguno';
   const F={fijo:1,parpadeo:0.5,respiracion:0.45,tacto:0.15,arcoiris:0.8};
+  /* temporizador 555/556: R1, R2 y C del modo astable; los LEDs que no son «fijo» parpadean con él */
+  const TM=M&&M.timer?M:null, timer=TM?timerCalc(+(S.timerHz||1),TM):null, timer2=TM&&TM.timer===2?timerCalc(+(S.timerHz2||2),TM):null;
+  if(TM){ const L=comps.filter(c=>c.kind==='led'&&c.beh!=='fijo').sort((a,b)=>a.x-b.x||a.y-b.y);
+    L.forEach((c,i)=>{ c.grp=(TM.timer===2||S.timerMode==='alterno')?(i<Math.ceil(L.length/2)?'A':'B'):'A'; }); }
+  comps.forEach(c=>{ if(c.kind==='led'&&!(TM&&c.beh!=='fijo')) delete c.grp; });
   let avg=needMCU?M.mA*0.4:0,peak=needMCU?M.mA:0;
   comps.forEach(c=>{
-    if(c.kind==='led'){ c.vf=ledVfKey(c.pkg,c.vf); const I=ledI(c), vf=ledVf(c); c.I=I; c.Vf=vf; avg+=I*F[c.beh]; peak+=I; c.R=(Vb-vf)<0.15?0:e24((Vb-vf)/(I/1000)); c.Rw=c.R*(I/1000)**2; c.drv=I>20&&c.beh!=='fijo'; }
+    if(c.kind==='led'){ c.vf=ledVfKey(c.pkg,c.vf); const I=ledI(c), vf=ledVf(c); c.I=I; c.Vf=vf; avg+=I*F[c.beh]; peak+=I; c.R=(Vb-vf)<0.15?0:e24((Vb-vf)/(I/1000)); c.Rw=c.R*(I/1000)**2; c.drv=!TM&&I>20&&c.beh!=='fijo'; }
     if(c.kind==='rgb'){avg+=1+4*F[c.beh]; peak+=13;}
     if(c.kind==='termo'){const d={tacto:0.1,ciclo:0.5,boton:0.15}[c.act]; avg+=c.heatI*d; peak+=c.heatI;}
   });
   if(boost) avg+=0.0055*B0.v/boost.vout;
-  let minutes=null, hours=avg>0?B.mAh*0.8/avg:Infinity;
+  let minutes=null, hours=B.ext?Infinity:avg>0?B.mAh*0.8/avg:Infinity;
   if(B.supercap){ const maxVf=Math.max(0,...comps.filter(c=>c.kind==='led').map(c=>c.Vf),...(comps.some(c=>c.kind==='rgb')?[3.3]:[]));
     const vCut=Math.max(needMCU?M.vmin:0,maxVf+0.3); minutes=avg>0?Math.max(0,B.F*(B.vCharge-vCut)/(avg/1000)/60):Infinity; hours=minutes/60; }
   const ctr=GEO.centroid||{x:W/2,y:H/2};
@@ -762,9 +840,10 @@ function derive(){
       if(![[x-hw0,y-hh0],[x+hw0,y-hh0],[x-hw0,y+hh0],[x+hw0,y+hh0],[x,y-hh0],[x,y+hh0]].every(([a,b])=>insideBoard(a,b))) continue;
       let ov=0; zones.forEach(z=>{const ox=Math.max(0,Math.min(x+hw0+1.5,z.x+z.w)-Math.max(x-hw0-1.5,z.x)), oy=Math.max(0,Math.min(y+hh0+1.5,z.y+z.h)-Math.max(y-hh0-1.5,z.y)); ov+=ox*oy;});
       const dd=Math.hypot(x-ctr.x,y-ctr.y)+ov*4; if(dd<bestD){bestD=dd;bpos={x,y,ov};} } }
-  const bat={ref:'BT1',kind:'bat',x:bpos.x,y:bpos.y,fp:HB?HB.fp:B.fp,val:B.short+(HB?' · '+HB.mfr+' '+HB.mpn:''),side:'B',holder:HB}; if(B.d) bat.r=B.d/2+1; else {bat.w=B.w;bat.h=B.h;}
+  if(B.ext){ const bx=ctr.x; bpos={x:bx,y:bottomY(bx)-(IN.plug?hh0*0.4:hh0+0.4)}; }
+  const bat={ref:B.ext?'J1':'BT1',kind:'bat',x:bpos.x,y:bpos.y,fp:HB?HB.fp:B.lipo?BATCONN[S.batConn||'ph'].fp:B.fp,val:B.ext?IN.short+' · '+fmt(B.v,1)+' V':B.short+(HB?' · '+HB.mfr+' '+HB.mpn:'')+(B.lipo?' · '+BATCONN[S.batConn||'ph'].label.split(' (')[0]:''),side:'B',holder:HB,virtual:!!IN.onMcu&&!!B.ext}; if(B.d) bat.r=B.d/2+1; else {bat.w=B.w;bat.h=B.h;}
   const PP=k=>(S.partPos||{})[S.product+':'+k]; { const q=PP('bat'); if(q){ bat.x=q.u*W; bat.y=q.v*H; bat.manual=true; } }
-  if(comps.length) parts.push(bat);
+  if(comps.length&&!bat.virtual) parts.push(bat);
   const bh=B.d?B.d/2+1:B.h/2, bw=B.d?B.d/2+1:B.w/2;
   const batPlus={x:bat.x+bw*0.55,y:bat.y};
   let rail=batPlus, boostParts=[];
@@ -795,13 +874,29 @@ function derive(){
     const freeOf=(x,y)=>insideBoard(x,y)&&!boostParts.some(q=>Math.abs(q.x-x)<q.w/2+mw&&Math.abs(q.y-y)<q.h/2+mh);
     const cand=[{x:bx0,y:by0-bh-4},{x:bx0+bw+5,y:by0},{x:bx0-bw-5,y:by0},{x:bx0,y:by0+bh+4},{x:bx0,y:by0-bh-7},{x:bx0,y:by0+bh+7},{x:bx0+bw+5,y:by0-bh-3},{x:bx0-bw-5,y:by0-bh-3},{x:bx0+bw+5,y:by0+bh+3},{x:bx0-bw-5,y:by0+bh+3}];
     let p=cand.find(c=>freeOf(c.x,c.y))||cand.find(c=>insideBoard(c.x,c.y))||cand[0];
+    if((M.w||4)>8){ /* placa grande (SuperMini): buscar un lugar donde quepa entera sin pisar la batería */
+      const hw=M.w/2+0.5, hh=M.h/2+0.5, onB=(x,y)=>!bat.virtual&&Math.abs(x-bat.x)<hw+bw+0.5&&Math.abs(y-bat.y)<hh+bh+0.5;
+      const ok=(x,y)=>[[x-hw,y-hh],[x+hw,y-hh],[x-hw,y+hh],[x+hw,y+hh],[x,y-hh],[x,y+hh],[x-hw,y],[x+hw,y]].every(([a,b])=>insideBoard(a,b))&&!onB(x,y)&&freeOf(x,y);
+      let bd=1e9; for(let y=hh;y<=H-hh;y+=1) for(let x=hw;x<=W-hw;x+=1){ if(!ok(x,y)) continue; const dd=Math.hypot(x-bx0,y-by0); if(dd<bd){ bd=dd; p={x,y}; } } }
     { const q=PP('mcu'); if(q) p={x:q.u*W,y:q.v*H,manual:true}; }
     mcu={ref:'U1',kind:'mcu',x:p.x,y:p.y,w:M.w,h:M.h,fp:M.fp,val:M.label,lcsc:M.lcsc,side:'B',manual:!!p.manual}; parts.push(mcu);
-    const t=curve(rail,mcu,0.15); tracksB.push({net:boost?'VBOOST':'VBAT',w:tw.pwr,...t}); }
+    const t=curve(rail,mcu,0.15); tracksB.push({net:boost?'VBOOST':'VBAT',w:tw.pwr,...t});
+    const sx=mcu.x<ctr.x?1:-1, near=(dx,dy)=>({x:mcu.x+sx*((M.w||4)/2+dx),y:mcu.y+dy});
+    if(TM){ [[timer,30],[timer2,32]].forEach(([tm,n],k)=>{ if(!tm) return; const y0=(k?3.4:-3.4);
+        parts.push({ref:'R'+n,kind:'res',...near(1.6,y0-0.9),w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(tm.R1),side:'B',note:'R1 del oscilador '+(k?'B':'A')+' (VCC→DIS)'},
+          {ref:'R'+(n+1),kind:'res',...near(1.6,y0+0.9),w:1.6,h:0.8,fp:'Resistor_SMD:R_0603_1608Metric',val:ohm(tm.R2),side:'B',note:'R2 del oscilador '+(k?'B':'A')+' (DIS→THR/TRIG)'},
+          {ref:'C'+n,kind:'pas',...near(3.6,y0),w:tm.C>=1e-6?2:1.6,h:tm.C>=1e-6?1.25:0.8,fp:tm.C>=1e-6?'Capacitor_SMD:C_0805_2012Metric':'Capacitor_SMD:C_0603_1608Metric',val:capLbl(tm.C),side:'B',note:'C del oscilador '+(k?'B':'A')+' (THR/TRIG→GND)'}); });
+      parts.push({ref:'C34',kind:'pas',...near(1.2,0),w:1.6,h:0.8,fp:'Capacitor_SMD:C_0603_1608Metric',val:'100 nF',side:'B',note:'Desacople del '+M.short});
+      mcu.val=M.short+' · '+fmt(timer.f,2)+' Hz'+(timer2?' y '+fmt(timer2.f,2)+' Hz':''); }
+    if(M.supermini&&B.lipo) parts.push({ref:'D20',kind:'pas',...near(2,0),w:2.7,h:1.6,fp:'Diode_SMD:D_SOD-123',val:'B5819W Schottky',side:'B',note:'LiPo → pin 5V de la SuperMini; evita que su USB-C cargue la LiPo sin control'}); }
   const hub=mcu?{x:mcu.x,y:mcu.y}:rail;
-  if(B.usb){ const bx=ctr.x,by=bottomY(bx)-4.6; parts.push({ref:'J1',kind:'usb',x:bx,y:by,w:9,h:7.3,fp:'Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal',val:'USB-C 5 V',side:'B'});
-    const ch={ref:'U2',kind:'ic',x:bx+(bw+3>9?7:-7),y:by-2.5,w:3,h:1.7,fp:'Package_TO_SOT_SMD:SOT-23-5',val:B.supercap?(bk==='sc15f'?'Regulador 2,5 V (carga)':'Carga: Schottky + resistencia'):'TP4054 cargador',side:'B'}; parts.push(ch);
-    tracksB.push({net:'VUSB',w:tw.pwr,...curve({x:bx,y:by-2},ch,0.2)}); tracksB.push({net:'VBAT',w:tw.pwr,...curve(ch,batPlus,-0.2)}); }
+  let chg=null;
+  if(B.lipo){ const I=clamp(Math.round(B.mAh*0.5),10,500), R=e24(1e6/I); chg={mA:+(1e6/R).toFixed(1),R}; }
+  if(B.usb&&IN.usb){ const bx=ctr.x,ih=IN.h||7.3,by=bottomY(bx)-(IN.plug?ih*0.4:ih*0.63);
+    if(!IN.onMcu) parts.push({ref:'J1',kind:'usb',x:bx,y:by,w:IN.w,h:ih,fp:IN.fp,val:IN.short+' 5 V',lcsc:IN.lcsc||null,side:'B',note:IN.cc?'CC1 y CC2 con 5,1 kΩ a GND':''});
+    const src=IN.onMcu&&mcu?{x:mcu.x,y:mcu.y}:{x:bx,y:by-2};
+    const ch={ref:'U2',kind:'ic',x:bx+(bw+3>9?7:-7),y:by-2.5,w:3,h:1.7,fp:'Package_TO_SOT_SMD:SOT-23-5',val:B.supercap?(bk==='sc15f'?'Regulador 2,5 V (carga)':'Carga: Schottky + resistencia'):'TP4054 cargador · '+fmt(chg.mA,0)+' mA (PROG '+ohm(chg.R)+')',side:'B'}; parts.push(ch);
+    tracksB.push({net:'VUSB',w:tw.pwr,...curve(src,ch,0.2)}); tracksB.push({net:'VBAT',w:tw.pwr,...curve(ch,batPlus,-0.2)}); }
   let rn=0,qn=0;
   const front=comps.filter(c=>c.kind==='led'||c.kind==='touch');
   front.forEach((c,i)=>{ const bend=(i%2?1:-1)*0.22;
@@ -844,7 +939,7 @@ function derive(){
     return {i,x:it.o.x,y:it.o.y,r:it.r,manual:!!q,label:(MLBL[mount.id]||'Sujeción')+(mItems.length>1?' '+(i+1):''),side:it.o.d?'ambas':'B'}; });
   // peso
   const area=GEO.polyArea||(S.outline==='circulo'?Math.PI*W*W/4:W*H*0.78);
-  let weight=area*P.thick*1.85e-3+(comps.length?B.g:0)+mount.g+(needMCU?0.1:0)+(B.usb?0.65:0);
+  let weight=area*P.thick*1.85e-3+(comps.length?B.g:0)+mount.g+(needMCU?(M.supermini?2.2:0.1):0)+(B.usb||B.ext?(IN.g||0):0);
   comps.forEach(c=>{ if(c.kind==='led') weight+=LED_PKGS[c.pkg].g+0.004; if(c.kind==='rgb') weight+=0.01; if(c.kind==='button') weight+=0.15; if(c.kind==='termo') weight+=(c.nH||0)*0.01+0.05; });
   const warns=[];
   if(!comps.length) warns.push({lv:'info',t:'Aún no hay interacciones. Elige una en el paso 3 y toca el dibujo.'});
@@ -862,20 +957,31 @@ function derive(){
     const under=parts.filter(p=>winHit(w,p.x,p.y)).map(p=>p.ref); if(under.length) warns.push({lv:'info',t:`${under.join(', ')} ${under.length>1?'quedan':'queda'} detrás de la ventana ${w.ref} y ${under.length>1?'taparían':'taparía'} la luz. Es provisional: en el pedido la ventana es zona prohibida y KiCad ${under.length>1?'las mueve':'la mueve'}.`});
     if(!w.mask&&fab) warns.push({lv:'info',t:`La ventana ${w.ref} conserva la máscara ${MASK_LBL[S.mask].toLowerCase()}: ${isLight(MASKS[S.mask])?'deja pasar algo de luz':'casi no deja pasar la luz'}. Quítala para ver la fibra.`}); });
   if(wins.length&&!fab) warns.push({lv:'info',t:'En la Makera Z1 cada ventana se fresa quitando el cobre de ambas caras: la fibra queda a la vista.'});
-  const movables=[]; if(comps.length) movables.push({key:'bat',ref:'BT1',x:bat.x,y:bat.y,r:bat.r||0,w:bat.w||0,h:bat.h||0,manual:!!bat.manual,label:'Batería '+B.short});
+  const movables=[]; if(comps.length&&!bat.virtual) movables.push({key:'bat',ref:bat.ref,x:bat.x,y:bat.y,r:bat.r||0,w:bat.w||0,h:bat.h||0,manual:!!bat.manual,label:B.ext?'Conector de energía '+IN.short:'Batería '+B.short});
   if(mcu) movables.push({key:'mcu',ref:'U1',x:mcu.x,y:mcu.y,r:0,w:(mcu.w||4)+1.8,h:(mcu.h||4)+0.6,manual:!!mcu.manual,label:'Chip de control '+M.short});
   boostParts.forEach(q=>movables.push({key:q.ref,ref:q.ref,x:q.x,y:q.y,r:0,w:q.w,h:q.h,manual:!!q.manual,label:q.note,boost:true}));
   const corners=m=>m.r?Array.from({length:12},(_,k)=>[m.x+m.r*Math.cos(k*Math.PI/6),m.y+m.r*Math.sin(k*Math.PI/6)]):[[m.x-m.w/2,m.y-m.h/2],[m.x+m.w/2,m.y-m.h/2],[m.x-m.w/2,m.y+m.h/2],[m.x+m.w/2,m.y+m.h/2]];
   { const outB=movables.filter(m=>m.boost&&!m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))).map(m=>m.ref); if(outB.length) warns.push({lv:'crit',t:`Las piezas del elevador ${outB.join(', ')} quedan fuera de la placa. En la vista Reverso arrastra U3 (el bloque lo sigue) o cada pieza hasta que calcen; también puedes agrandar el dibujo.`}); }
   movables.forEach(m=>{ if(m.manual&&!corners(m).every(([a,b])=>insideBoard(a,b))) warns.push({lv:'crit',t:`${m.key==='bat'?'La batería':m.key==='mcu'?'El chip de control':'La pieza del elevador'} (${m.ref}) queda fuera de la placa o pisa el borde. Muévela hacia adentro en la vista Reverso o usa «Posición automática».`}); });
-  if(mcu&&(movables[0].manual||movables[1].manual)){ const [b,u]=movables, R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); }
+  { const b=movables.find(m=>m.key==='bat'), u=movables.find(m=>m.key==='mcu'); if(b&&u&&(b.manual||u.manual)){ const R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); } }
   mounts.forEach(m=>{ const rr=m.r+0.6; const ok=Array.from({length:12},(_,k)=>insideBoard(m.x+rr*Math.cos(k*Math.PI/6),m.y+rr*Math.sin(k*Math.PI/6))).every(Boolean)&&insideBoard(m.x,m.y);
     if(!ok) warns.push({lv:'crit',t:`La sujeción «${m.label}» queda fuera de la placa o muy pegada al borde. Muévela hacia adentro o usa «Posición automática».`}); });
-  if(comps.length&&B.d&&Math.min(W,H)<B.d+3) warns.push({lv:'crit',t:`La ${B.short} mide ${B.d} mm y no cabe en una placa de ${fmt(W)} × ${fmt(H)} mm. Agranda la pieza o cambia la energía.`});
-  if(comps.length&&!B.d&&(Math.min(W,H)<Math.min(B.w,B.h)+3||Math.max(W,H)<Math.max(B.w,B.h)+3)) warns.push({lv:'crit',t:`La batería ${B.short} (${B.w}×${B.h} mm) no cabe en la placa.`});
-  else if(comps.length&&!fitsSilhouette(B)&&!warns.some(w=>/no cabe/.test(w.t))) warns.push({lv:'crit',t:`${B.d?'La '+B.short+' (Ø'+B.d+' mm)':'La '+B.short+' ('+B.w+'×'+B.h+' mm)'} no cabe dentro de la silueta del dibujo, aunque sí en su rectángulo. Agranda la pieza o elige una energía más chica.`});
+  if(comps.length&&B.lipo&&!IN.usb) warns.push({lv:'crit',t:`La ${B.short} necesita cargarse por USB: elige una entrada USB-C, micro-USB o USB macho. Por ${IN.short} no se puede cargar.`});
+  if(comps.length&&B.ext) warns.push({lv:'info',t:IN.onMcu?`Sin batería: la pieza funciona enchufada al USB-C de la SuperMini (5 V).`:IN.ext?`Sin batería: la pieza funciona conectada por ${IN.short} a ${EXTV[S.extV||'3.7'].label}.`:`Sin batería: la pieza funciona solo enchufada por ${IN.short} (5 V).`});
+  if(comps.length&&IN.plug&&!IN.onMcu) warns.push({lv:'info',t:`El ${IN.short} sobresale del borde inferior de la pieza para poder enchufarlo: déjalo libre de arte y sujeciones.`});
+  if(comps.length&&IN.buy&&!IN.onMcu) warns.push({lv:'info',t:`El ${IN.short} es ${IN.buy}.`});
+  if(comps.length&&TM){ const bad=comps.filter(c=>c.kind==='touch'||c.kind==='rgb'||c.kind==='termo'||(c.kind==='button'&&c.action==='modo'));
+    if(bad.length) warns.push({lv:'crit',t:`El temporizador ${M.short} solo hace parpadear LEDs: no lee sensores de toque, no maneja LEDs de colores, calefactores ni botones de modo (${bad.map(c=>c.ref).join(', ')}). Usa un microcontrolador.`});
+    const odd=comps.filter(c=>c.kind==='led'&&c.beh!=='fijo'&&c.beh!=='parpadeo').map(c=>c.ref); if(odd.length) warns.push({lv:'info',t:`Con temporizador ${odd.join(', ')} parpadean (no hay respiración ni efectos): ${fmt(timer.f,2)} Hz${timer2?' y '+fmt(timer2.f,2)+' Hz':''}.`});
+    ['A','B'].forEach(g=>{ const L=comps.filter(c=>c.kind==='led'&&c.grp===g), I=L.reduce((a,c)=>a+c.I,0), sink=g==='B'&&TM.timer===1, lim=sink?TM.sink:TM.src;
+      if(L.length&&I>lim) warns.push({lv:'warn',t:`Los LEDs del grupo ${g} (${L.map(c=>c.ref).join(', ')}) piden ${fmt(I,0)} mA y la salida del ${M.short} ${sink?'absorbe':'entrega'} hasta ${lim} mA. Baja la corriente, usa «alterno» o un NE555.`}); });
+    warns.push({lv:'info',t:`${M.short}: R1 ${ohm(timer.R1)}, R2 ${ohm(timer.R2)}, C ${capLbl(timer.C)} → ${fmt(timer.f,2)} Hz${timer2?`; segundo oscilador R1 ${ohm(timer2.R1)}, R2 ${ohm(timer2.R2)}, C ${capLbl(timer2.C)} → ${fmt(timer2.f,2)} Hz`:''}.${TM.timer===1&&S.timerMode==='alterno'?' Grupo A enciende con la salida en alto y grupo B en bajo: se alternan.':''}`}); }
+  if(comps.length&&M&&M.supermini) warns.push({lv:'info',t:'La ESP32-C3 SuperMini va soldada al reverso por sus dos filas de 8 pines (paso 2,54 mm). La huella es aproximada: mide tu placa antes de fabricar. Se programa por su propio USB-C.'});
+  if(comps.length&&!B.ext&&B.d&&Math.min(W,H)<B.d+3) warns.push({lv:'crit',t:`La ${B.short} mide ${B.d} mm y no cabe en una placa de ${fmt(W)} × ${fmt(H)} mm. Agranda la pieza o cambia la energía.`});
+  if(comps.length&&!B.ext&&!B.d&&(Math.min(W,H)<Math.min(B.w,B.h)+3||Math.max(W,H)<Math.max(B.w,B.h)+3)) warns.push({lv:'crit',t:`La batería ${B.short} (${B.w}×${B.h} mm) no cabe en la placa.`});
+  else if(comps.length&&!B.ext&&!fitsSilhouette(B)&&!warns.some(w=>/no cabe/.test(w.t))) warns.push({lv:'crit',t:`${B.d?'La '+B.short+' (Ø'+B.d+' mm)':'La '+B.short+' ('+B.w+'×'+B.h+' mm)'} no cabe dentro de la silueta del dibujo, aunque sí en su rectángulo. Agranda la pieza o elige una energía más chica.`});
   if(bat&&bpos.ov>1) warns.push({lv:'warn',t:'La batería queda en parte sobre el calefactor y recibiría calor. Agranda la pieza o achica la zona termocrómica.'});
-  if(has('termo')&&!B.usb) warns.push({lv:'crit',t:'Una pila de botón no entrega la corriente para calentar. Usa una LiPo con USB-C (la opción automática ya lo hace).'});
+  if(has('termo')&&!B.usb&&!(B.ext&&B.v>=3.7)) warns.push({lv:'crit',t:'Una pila de botón no entrega la corriente para calentar. Usa una LiPo con USB-C (la opción automática ya lo hace).'});
   if(peak>B.maxmA) warns.push({lv:B.usb?'warn':'crit',t:`El pico de consumo (${fmt(peak,0)} mA) supera lo que entrega la ${B.short}${boost?' con el elevador':''} (≈${fmt(B.maxmA,B.maxmA<10?1:0)} mA). ${!B.usb?'Reduce LEDs o usa LiPo.':bk==='lipo180'?'Achica la zona de calor o actívala por pulsos.':'Usa la LiPo de 180 mAh.'}`});
   comps.filter(c=>c.kind==='termo'&&c.heater==='serp').forEach(c=>{ if(c.heatI>800) warns.push({lv:'crit',t:`El serpentín de ${c.ref} mide ${fmt(c.Rh,2)} Ω: a 3,7 V pediría ${fmt(c.heatI/1000,1)} A. Para una zona así de pequeña conviene usar resistencias SMD.`}); });
   if(has('termo')) warns.push({lv:'info',t:'La pintura termocrómica va sobre la cara de cobre, encima del calefactor, y se decolora con sol directo: sella con barniz acrílico mate.'});
@@ -898,15 +1004,17 @@ function derive(){
     if(minutes!==null&&minutes<10) warns.push({lv:'warn',t:`Con ${B.short} la autonomía es de solo ${fmt(minutes,1)} min (menos de 10 min). Sirve para demostraciones; para uso diario elige LiPo.`});
     else if(minutes!==null) warns.push({lv:'info',t:`El ${B.short} se carga en segundos por USB-C y dura unos ${fmt(minutes,0)} min por carga.`});
   }
-  if(!warns.some(w=>w.lv!=='info')&&comps.length) warns.unshift({lv:'ok',t:'Sin problemas de energía ni de tamaño.'});
   if(comps.length){
     if(mcuAuto&&!M) warns.push({lv:'crit',t:`Ningún microcontrolador de la lista sirve para ${pinsReq} patas con ${B.short}. Reduce interacciones o elige otra energía.`});
-    if(M&&M.pins<pinsReq) warns.push({lv:'crit',t:`${mcuId==='ninguno'?'Sin microcontrolador no hay patas':'El '+M.short+' tiene '+M.pins+' patas libres'} y el diseño necesita ${pinsReq}. Elige uno más grande o deja Automático.`});
+    if(M&&!TM&&M.pins<pinsReq) warns.push({lv:'crit',t:`${mcuId==='ninguno'?'Sin microcontrolador no hay patas':'El '+M.short+' tiene '+M.pins+' patas libres'} y el diseño necesita ${pinsReq}. Elige uno más grande o deja Automático.`});
     if(M&&needMCU&&M.extras.includes('regulador 3,3 V')&&(!B.usb||B.supercap)) warns.push({lv:'crit',t:`El ${M.short} necesita una LiPo con USB-C (usa regulador de 3,3 V y consume ${M.mA} mA).`});
-    else if(M&&needMCU&&!mcuFits(M,B)) warns.push({lv:'crit',t:`El ${M.short} funciona entre ${fmt(M.vmin,1)} y ${fmt(M.vmax,1)} V, pero la ${B.short} entrega entre ${fmt(B.vlo,1)} y ${fmt(B.vhi,1)} V.`});
+    else if(M&&needMCU&&!mcuFits(M,B)) warns.push({lv:'crit',t:M.supermini?`La ESP32-C3 SuperMini necesita una LiPo o 5 V por USB (mínimo 3,5 V en su pin 5V y hasta ${M.mA} mA con WiFi); la ${B.short} no alcanza.`
+      :M.vmin>B.vlo?`El ${M.short} necesita al menos ${fmt(M.vmin,1)} V y la ${B.short} entrega entre ${fmt(B.vlo,1)} y ${fmt(B.vhi,1)} V.${M.timer?' Usa el TLC555 (desde 2 V) o aliméntalo por USB.':''}`
+      :`El ${M.short} funciona entre ${fmt(M.vmin,1)} y ${fmt(M.vmax,1)} V, pero la ${B.short} entrega entre ${fmt(B.vlo,1)} y ${fmt(B.vhi,1)} V.`});
   }
+  if(!warns.some(w=>w.lv!=='info')&&comps.length) warns.unshift({lv:'ok',t:'Sin problemas de energía ni de tamaño.'});
   parts.forEach(p=>{ p.free=true; });
-  return {boost,B0,movables,HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
+  return {inId,IN,chg,timer,timer2,boost,B0,movables,HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
 }
 
 /* ---------- Dibujo ---------- */
@@ -979,7 +1087,7 @@ function drawBack(Dv){
     const fw=p.r?2*p.r:(p.w||1.6), fh=p.r?2*p.r:(p.h||0.8);
     el('rect',{x:p.x-fw/2-0.6,y:p.y-fh/2-0.6,width:fw+1.2,height:fh+1.2,rx:0.6,fill:'none',stroke:'#9aa3ad','stroke-width':0.18,'stroke-dasharray':'0.7 0.5'},g);
     if(p.kind==='bat'){ if(p.r){ el('rect',{x:p.x-p.r-1.6,y:p.y-2,width:2*p.r+3.2,height:4,rx:0.5,fill:'#9aa1a8'},g); el('circle',{cx:p.x,cy:p.y,r:p.r,fill:'#c3c9cf',stroke:'#7e868e','stroke-width':0.3},g); el('circle',{cx:p.x,cy:p.y,r:p.r*0.78,fill:'#dde1e4'},g); label(g,p.x,p.y+0.5,String(p.val).split(' · ')[0]+' +',Math.max(1.1,p.r*0.22)); }
-      else { el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:1.2,fill:'#c9cdd1',stroke:'#7e868e','stroke-width':0.3},g); label(g,p.x,p.y,/^Supercap/.test(p.val)?p.val.replace('Supercap ',''):'LiPo',Math.min(2,p.w*0.22)); } }
+      else { el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:1.2,fill:'#c9cdd1',stroke:'#7e868e','stroke-width':0.3},g); label(g,p.x,p.y,D.B.ext?D.IN.short:/^Supercap/.test(p.val)?p.val.replace('Supercap ',''):'LiPo',Math.min(2,p.w*0.22)); } }
     if(p.kind==='mcu'){ const w=p.w||4.9,h=p.h||3.9,n=Math.max(2,Math.round(h/1.27)); for(let k=0;k<n;k++){ const yy=p.y-h/2+(k+0.5)*h/n-0.3; el('rect',{x:p.x-w/2-0.9,y:yy,width:1,height:0.6,fill:PAD},g); el('rect',{x:p.x+w/2-0.1,y:yy,width:1,height:0.6,fill:PAD},g);} el('rect',{x:p.x-w/2,y:p.y-h/2,width:w,height:h,rx:0.3,fill:'#202326'},g); label(g,p.x,p.y+0.4,'U1',Math.min(1.2,w*0.25)); }
     if(p.kind==='usb'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:0.8,fill:'#b7bdc3',stroke:'#7e868e','stroke-width':0.3},g); el('rect',{x:p.x-3,y:p.y+p.h/2-1.4,width:6,height:1.2,rx:0.6,fill:'#2a2d30'},g); label(g,p.x,p.y,'USB-C',1.3); }
     if(p.kind==='ic'||p.kind==='q'){ el('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:0.15,fill:'#202326'},g); el('rect',{x:p.x-p.w/2+0.2,y:p.y+p.h/2,width:0.5,height:0.5,fill:PAD},g); el('rect',{x:p.x+p.w/2-0.7,y:p.y+p.h/2,width:0.5,height:0.5,fill:PAD},g); el('rect',{x:p.x-0.25,y:p.y-p.h/2-0.5,width:0.5,height:0.5,fill:PAD},g); }
@@ -1124,6 +1232,14 @@ function renderPanels(){
   $('#selMcu').innerHTML=`<option value="auto" ${S.mcu==='auto'?'selected':''}>Automático (ahora: ${D.M?D.M.short:'ninguno sirve'})</option>`+Object.entries(MCUS).map(([k,m])=>`<option value="${k}" ${S.mcu===k?'selected':''}>${m.label}${m.pins?' · '+m.pins+' patas':''}</option>`).join('');
   const sb=$('#selBatt'); sb.innerHTML=`<option value="auto" ${S.battery==='auto'?'selected':''}>Automática (ahora: ${BATT[D.bk].short})</option>`+Object.keys(BATT).map(k=>`<option value="${k}" ${S.battery===k?'selected':''}>${BATT[k].label}</option>`).join('');
   { const L=BATT[D.bk].holders||[]; $('#holderRow').hidden=!L.length; $('#selHolder').innerHTML=L.map(h=>`<option value="${h.id}" ${D.HB&&D.HB.id===h.id?'selected':''}>${h.label}</option>`).join(''); }
+  { const b0=BATT[D.bk], HZ=[['0.5','Lento (0,5 Hz)'],['1','1 vez por segundo (1 Hz)'],['2','Rápido (2 Hz)'],['3','3 Hz'],['5','Muy rápido (5 Hz)']], hz=(v)=>HZ.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
+    $('#batConnRow').hidden=!b0.lipo; $('#selBatConn').innerHTML=Object.entries(BATCONN).map(([k,c])=>`<option value="${k}" ${(S.batConn||'ph')===k?'selected':''}>${c.label}</option>`).join('');
+    $('#inputRow').hidden=!(b0.usb||b0.ext);
+    $('#selInput').innerHTML=Object.entries(INPUTS).filter(([k,i])=>k!=='ninguna'&&(k!=='placa'||S.mcu==='c3supermini')).map(([k,i])=>`<option value="${k}" ${D.inId===k?'selected':''}>${i.label}</option>`).join('');
+    $('#extVRow').hidden=!(b0.ext&&D.IN.ext); $('#selExtV').innerHTML=Object.entries(EXTV).map(([k,e])=>`<option value="${k}" ${(S.extV||'3.7')===k?'selected':''}>${e.label}</option>`).join('');
+    const tm=D.M&&D.M.timer; $('#timerHzRow').hidden=!tm; $('#timerModeRow').hidden=!(tm&&D.M.timer===1); $('#timerHz2Row').hidden=!(tm&&D.M.timer===2);
+    $('#selTimerHz').innerHTML=hz(String(S.timerHz||'1')); $('#selTimerHz2').innerHTML=hz(String(S.timerHz2||'2')); $('#selTimerMode').value=S.timerMode||'juntos';
+    $('#buyNote').textContent=buyNote(D); }
   { const b0=BATT[D.bk]; $('#boostRow').hidden=!(b0.vhi<1.8&&!b0.supercap); $('#boostVRow').hidden=!D.boost; $('#selBoost').value=S.boost||'auto'; $('#selBoostV').value=S.boostV||'2.0'; }
   $('#btnSim').setAttribute('aria-pressed',String(S.sim)); $('#btnSim').textContent=S.sim?'Detener prueba':'Probar encendido';
   const hints={select:'Arrastra componentes, sujeciones, la batería o el chip de control (contornos punteados) para moverlos. Supr borra el componente seleccionado.',led:'Toca el dibujo justo donde quieres el LED: queda exactamente en ese punto. Arrástralo después para afinar.',rgb:'Toca el dibujo para poner LEDs de colores. Se encadenan en orden alrededor del centro.',termo:'Toca una forma del dibujo para volverla zona termocrómica. Su calefactor va justo detrás.',touch:'Toca donde quieras el sensor: es un círculo de cobre que reacciona al dedo.',button:'El botón va en el reverso; tócalo donde quieras que quede.',win:'Toca una forma negra y cerrada de tu dibujo (marcadas en amarillo) para dejarla sin cobre. Pon detrás un LED con la cara «Reverso» y su luz atravesará la fibra.'};
@@ -1180,7 +1296,7 @@ function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&S.sel.
 function renderSummary(){ const d=D;
   const hrs=d.hours===Infinity?'—':(d.minutes!==null&&d.minutes<120)?fmt(d.minutes,d.minutes<10?1:0)+' min':d.hours>=48?fmt(d.hours/24,0)+' días':fmt(d.hours,d.hours<10?1:0)+' h';
   $('#kpis').innerHTML=`<div class="kpi"><b>${hrs}</b><span>Autonomía de uso continuo</span></div><div class="kpi"><b>${fmt(d.weight)} g</b><span>Peso ${S.product==='aro'?'de cada aro':'aprox.'}</span></div><div class="kpi"><b>${d.comps.length}</b><span>Interacciones</span></div>`;
-  const facts=[['Placa',`${fmt(d.W)} × ${fmt(d.H)} × ${d.P.thick} mm`],['Fabricación',S.fab==='fab'?'PCB de fábrica, máscara '+MASK_LBL[S.mask].toLowerCase():'Fresado en Makera Z1'],['Energía',d.B.label+(d.auto?' · auto':'')],['Consumo medio / pico',`${fmt(d.avg,1)} / ${fmt(d.peak,0)} mA`],['Cerebro',d.needMCU?`${d.M.short} (${d.pinsReq}/${d.M.pins} patas)`:'No necesita'],['Pistas señal / potencia',`${d.tw.sig} / ${d.tw.pwr} mm`]];
+  const facts=[['Placa',`${fmt(d.W)} × ${fmt(d.H)} × ${d.P.thick} mm`],['Fabricación',S.fab==='fab'?'PCB de fábrica, máscara '+MASK_LBL[S.mask].toLowerCase():'Fresado en Makera Z1'],['Energía',(d.B.ext?'Sin batería · '+d.IN.short+' '+fmt(d.B.v,1)+' V':d.B.label+(d.B.usb&&d.IN?' · entrada '+d.IN.short:''))+(d.auto?' · auto':'')],['Consumo medio / pico',`${fmt(d.avg,1)} / ${fmt(d.peak,0)} mA`],['Cerebro',d.timer?`${d.M.short} · ${fmt(d.timer.f,2)} Hz${d.timer2?' y '+fmt(d.timer2.f,2)+' Hz':''}`:d.needMCU?`${d.M.short} (${d.pinsReq}/${d.M.pins} patas)`:'No necesita'],['Pistas señal / potencia',`${d.tw.sig} / ${d.tw.pwr} mm`]];
   if(S.product==='aro') facts.splice(1,0,['Cantidad','2 placas (par)']);
   $('#facts').innerHTML=facts.map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join('');
   $('#warns').innerHTML=d.warns.map(w=>`<li class="${w.lv}"><b>${{crit:'Bloquea',warn:'Revisar',info:'Nota',ok:'Listo'}[w.lv]}:</b> ${w.t}</li>`).join('');
@@ -1192,7 +1308,7 @@ function bomRows(d){ const m=new Map(); const add=(ref,val,fp,side,note)=>{const
     if(c.kind==='touch') add(c.ref,'Pad de toque (cobre)','TestPoint:TestPoint_Pad_D4.0mm','F');
     if(c.kind==='button') add(c.ref,'Pulsador SMD','Button_Switch_SMD:SW_SPST_PTS810','B');
     if(c.kind==='termo') add(c.ref,'Pintura termocrómica '+PIGMENTS[c.pigment].label,'','F','Aplicar sobre el cobre de la zona'); });
-  d.parts.forEach(p=>{ if(p.kind==='bat'&&d.B.supercap){ add(p.ref,d.B.label.replace(' + USB-C',''),p.fp,'B','LCSC '+d.B.lcsc); } else if(p.kind==='bat'){ add(p.ref,d.HB?`Portapilas ${d.HB.mfr} ${d.HB.mpn} (${d.HB.mount}) · ${d.B.short}`:'Portapilas / conector '+d.B.short,p.fp,'B',d.HB&&d.HB.lcsc?'LCSC '+d.HB.lcsc:''); add('—',d.B.usb?'Celda '+d.B.short:'Pila '+d.B.short,'','B','Batería'); } else add(p.ref,p.val,p.fp,'B',[p.note,p.lcsc?'LCSC '+p.lcsc:''].filter(Boolean).join(' · ')); });
+  d.parts.forEach(p=>{ if(p.kind==='bat'&&d.B.supercap){ add(p.ref,d.B.label.replace(' + USB-C',''),p.fp,'B','LCSC '+d.B.lcsc); } else if(p.kind==='bat'&&d.B.ext){ add(p.ref,'Conector de energía '+d.IN.label,p.fp,'B',d.IN.lcsc?'LCSC '+d.IN.lcsc:''); } else if(p.kind==='bat'&&d.B.lipo){ add(p.ref,'Conector LiPo: '+BATCONN[S.batConn||'ph'].label,p.fp,'B',''); add('—','Batería '+d.B.label,'','B',d.B.cl?'En Chile: '+d.B.cl:d.B.buy||''); } else if(p.kind==='bat'){ add(p.ref,d.HB?`Portapilas ${d.HB.mfr} ${d.HB.mpn} (${d.HB.mount}) · ${d.B.short}`:'Portapilas / conector '+d.B.short,p.fp,'B',d.HB&&d.HB.lcsc?'LCSC '+d.HB.lcsc:''); add('—',d.B.usb?'Celda '+d.B.short:'Pila '+d.B.short,'','B','Batería'); } else add(p.ref,p.val,p.fp,'B',[p.note,p.lcsc?'LCSC '+p.lcsc:''].filter(Boolean).join(' · ')); });
   const mt=d.mount; if(mt.id==='broche') add('—','Broche mariposa con poste','','B','Hardware'); if(mt.id==='gancho') add('—','Gancho de aro (plata 925 o acero)','','—','Hardware'); if(mt.id==='argolla') add('—','Argolla abierta 6 mm','','—','Hardware');
   const rows=[...m.values()].map(r=>({...r,refs:r.refs.length>3?r.refs[0]+'…'+r.refs[r.refs.length-1]:r.refs.join(', ')}));
   if(S.product==='aro') rows.forEach(r=>{r.qty*=2;}); return rows; }
@@ -1247,6 +1363,12 @@ $('#selMount').addEventListener('change',e=>{S.mount=+e.target.value; render();}
 $('#selBatt').addEventListener('change',e=>{S.battery=e.target.value; render();});
 $('#selBoost').addEventListener('change',e=>{ S.boost=e.target.value; render(); });
 $('#selBoostV').addEventListener('change',e=>{ S.boostV=e.target.value; render(); });
+$('#selBatConn').addEventListener('change',e=>{ S.batConn=e.target.value; render(); });
+$('#selInput').addEventListener('change',e=>{ S.input=e.target.value; render(); });
+$('#selExtV').addEventListener('change',e=>{ S.extV=e.target.value; render(); });
+$('#selTimerHz').addEventListener('change',e=>{ S.timerHz=e.target.value; render(); });
+$('#selTimerHz2').addEventListener('change',e=>{ S.timerHz2=e.target.value; render(); });
+$('#selTimerMode').addEventListener('change',e=>{ S.timerMode=e.target.value; render(); });
 $('#selHolder').addEventListener('change',e=>{ S.holders=Object.assign({},S.holders,{[D.bk]:e.target.value}); render(); });
 $('#selMcu').addEventListener('change',e=>{S.mcu=e.target.value; render();});
 $('#btnSim').addEventListener('click',()=>setSim(!S.sim));
@@ -1345,6 +1467,7 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
   const circle=(x,y,r)=>Array.from({length:24},(_,k)=>[r3(x+r*Math.cos(k*Math.PI/12)),r3(y+r*Math.sin(k*Math.PI/12))]);
   const fixed=d.comps.filter(c=>c.kind!=='win').map(c=>{ const o={ref:c.ref,rol:c.kind,lcsc:null,valor:'',x_mm:r3(c.x),y_mm:r3(c.y),rot_deg:0,cara:(c.kind==='button'||c.side==='B')?'B':'F',funcion:{}};
     if(c.kind==='led'){ o.valor=`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`; o.lcsc=ledLcsc(c); if(c.side==='B'||!LED_PKGS[c.pkg].fp.startsWith('LED_')) o.huella=LED_PKGS[c.pkg].fp; if(LED_PKGS[c.pkg].vfs) o.valor+=' '+LED_PKGS[c.pkg].vfs[c.vf].mpn; o.funcion={control:c.beh==='fijo'?'fijo':'mcu',comportamiento:c.beh,color:c.color,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,resistencia_encapsulado:resPkg(c.Rw||0).lbl}; if(c.drv) o.funcion.driver='AO3400A'; }
+    if(c.kind==='led'&&c.grp){ o.funcion.control='temporizador'; o.funcion.salida=c.grp; o.funcion.polaridad=(c.grp==='B'&&d.M.timer===1)?'enciende_en_bajo':'enciende_en_alto'; }
     if(c.kind==='rgb'){ o.valor=c.side==='B'?'LED RGB SK6812MINI-E (montaje inverso)':'LED RGB WS2812B-2020'; if(c.side==='B') o.huella='LED_SMD:LED_SK6812MINI-E_PLCC4_3.2x2.8mm'; o.funcion={control:'mcu',efecto:c.beh}; }
     if(c.kind==='touch'){ o.valor='Pad de toque Ø4 mm (cobre)'; o.funcion={control:'mcu'}; }
     if(c.kind==='button'){ o.valor='Pulsador SMD PTS810'; o.funcion={control:c.action==='modo'?'mcu':'energia',accion:c.action}; }
@@ -1352,10 +1475,10 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
       const a=c.el!=null?geo.find(x=>x.e.i===c.el):null; const outer=a?a.contours.filter((ct,k)=>!a.holes.has(k)&&ct.length>2).sort((u,v)=>Math.abs(polyArea(v))-Math.abs(polyArea(u)))[0]:null;
       o.zona_mm=outer?P(outer):circle(c.x,c.y,5); }
     return o; });
-  const free=d.parts.map(p=>{ const o={rol:PED_ROL[p.kind]||p.kind,lcsc:p.kind==='bat'?(B.lcsc||null):(p.lcsc||null),valor:p.val||'',nota:p.note||'',ref_provisional:p.ref}; if(p.manual) o.posicion_mm={x_mm:r3(p.x),y_mm:r3(p.y),cara:'B'}; return o; });
-  if(d.needMCU) free.push({rol:'programacion',lcsc:null,valor:'Pads de programación '+M.prog,nota:'',ref_provisional:'TPprog'});
+  const free=d.parts.map(p=>{ const o={rol:p.kind==='bat'&&B.ext?'conector_energia':p.ref==='J1'?'entrada_energia':PED_ROL[p.kind]||p.kind,lcsc:p.kind==='bat'?(B.ext?d.IN.lcsc||null:B.lcsc||null):(p.lcsc||null),valor:p.val||'',nota:p.note||'',ref_provisional:p.ref}; if(p.manual) o.posicion_mm={x_mm:r3(p.x),y_mm:r3(p.y),cara:'B'}; return o; });
+  if(d.needMCU&&M.prog&&!M.supermini) free.push({rol:'programacion',lcsc:null,valor:'Pads de programación '+M.prog,nota:'',ref_provisional:'TPprog'});
   const sen=[]; let rgbDone=false;
-  d.comps.forEach(c=>{ if(c.kind==='led'&&c.beh!=='fijo') sen.push({nombre:c.ref+'_CTRL',desde:'MCU',hacia:c.ref,tipo:'salida'});
+  d.comps.forEach(c=>{ if(c.kind==='led'&&c.beh!=='fijo') sen.push({nombre:c.ref+'_CTRL',desde:d.timer?'TEMPORIZADOR_'+(c.grp||'A'):'MCU',hacia:c.ref,tipo:'salida'});
     if(c.kind==='rgb'&&!rgbDone){ rgbDone=true; sen.push({nombre:'RGB_DIN',desde:'MCU',hacia:c.ref,tipo:'datos_rgb'}); }
     if(c.kind==='touch') sen.push({nombre:'TOUCH_'+c.ref,desde:'MCU',hacia:c.ref,tipo:'entrada_tactil'});
     if(c.kind==='button'&&c.action==='modo') sen.push({nombre:'BTN_'+c.ref,desde:'MCU',hacia:c.ref,tipo:'boton'});
@@ -1365,8 +1488,11 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
     fabricacion:S.fab==='fab'?{metodo:'pcb_fabrica',mascara:S.mask,acabado:'ENIG'}:{metodo:'fresado_makera_z1'},
     contorno_mm:P(outlinePts()),agujeros:d.holes.map(h=>({x_mm:r3(h.x),y_mm:r3(h.y),diametro_mm:h.d,uso:d.mount.id})),arte,
     ventanas:winPolys(d).flatMap(x=>x.polys.map(pl=>({nombre:x.w.ref,poligono_mm:P(rdpClosed(pl,0.03)),huecos_mm:(x.holes||[]).map(h=>P(rdpClosed(h,0.03))),sin_cobre:['F.Cu','B.Cu'],abrir_mascara:x.w.mask?['F.Mask','B.Mask']:[],quitar_serigrafia:!x.w.silk,ilumina:d.comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B'&&winHit(x.w,c.x,c.y)).map(c=>c.ref)}))),
-    control:{mcu:d.mcuId,lcsc:M?M.lcsc:null,elegido:d.mcuAuto?'auto':'manual',patas_usadas:d.pinsReq,programacion:d.needMCU?M.prog:null},
-    energia:{tipo:d.bk,elevador:d.boost?{chip:'TPS61220',mpn:d.boost.mpn,lcsc:d.boost.lcsc,vout_v:d.boost.vout,r_superior_ohm:d.boost.r1,r_inferior_ohm:d.boost.r2,inductor_uh:4.7,c_entrada_uf:10,c_salida_uf:10,vin_v:d.B0.v}:null,soporte:d.HB?{mpn:d.HB.mpn,fabricante:d.HB.mfr,montaje:d.HB.mount,huella:d.HB.fp,lcsc:d.HB.lcsc||null,huella_aproximada:!!d.HB.aprox,hoja:d.HB.hoja||null}:null,lcsc:B.lcsc||null,usb_c:!!B.usb,interruptor:!!B.usb||d.comps.some(c=>c.kind==='button'&&c.action==='onoff'),autonomia_min:d.minutes!=null?r3(d.minutes):(d.hours===Infinity?null:r3(d.hours*60))},
+    control:{mcu:d.mcuId,lcsc:M?M.lcsc:null,elegido:d.mcuAuto?'auto':'manual',patas_usadas:d.timer?(d.timer2?2:1):d.pinsReq,programacion:d.needMCU?M.prog:null,huella_aproximada:!!(M&&M.aprox),
+      temporizador:d.timer?{chip:M.short,modo:M.timer===2?'dos_ritmos':(S.timerMode||'juntos'),frecuencia_hz:r3(d.timer.f),ciclo:r3(d.timer.duty),r1_ohm:d.timer.R1,r2_ohm:d.timer.R2,c_uf:+(d.timer.C*1e6).toFixed(3),
+        segundo:d.timer2?{frecuencia_hz:r3(d.timer2.f),ciclo:r3(d.timer2.duty),r1_ohm:d.timer2.R1,r2_ohm:d.timer2.R2,c_uf:+(d.timer2.C*1e6).toFixed(3)}:null}:null},
+    energia:{tipo:d.bk,entrada:{tipo:d.inId,conector:d.IN.short,huella:d.IN.fp||null,lcsc:d.IN.lcsc||null,usb:!!d.IN.usb,macho:!!d.IN.plug,voltaje_v:d.inId==='ninguna'?null:B.ext?B.v:5},
+      cargador:d.chg&&d.IN.usb?{chip:'TP4054',corriente_ma:d.chg.mA,prog_ohm:d.chg.R}:null,conector_bateria:B.lipo?{tipo:S.batConn||'ph',huella:BATCONN[S.batConn||'ph'].fp}:null,elevador:d.boost?{chip:'TPS61220',mpn:d.boost.mpn,lcsc:d.boost.lcsc,vout_v:d.boost.vout,r_superior_ohm:d.boost.r1,r_inferior_ohm:d.boost.r2,inductor_uh:4.7,c_entrada_uf:10,c_salida_uf:10,vin_v:d.B0.v}:null,soporte:d.HB?{mpn:d.HB.mpn,fabricante:d.HB.mfr,montaje:d.HB.mount,huella:d.HB.fp,lcsc:d.HB.lcsc||null,huella_aproximada:!!d.HB.aprox,hoja:d.HB.hoja||null}:null,lcsc:B.lcsc||null,usb_c:!!B.usb,interruptor:!!B.usb||d.comps.some(c=>c.kind==='button'&&c.action==='onoff'),autonomia_min:d.minutes!=null?r3(d.minutes):(d.hours===Infinity?null:r3(d.hours*60))},
     piezas_fijas:fixed,piezas_libres:free,senales:sen,reglas:{fab:'jlcpcb',pista_min_mm:d.tw.sig,separacion_mm:0.2},
     revisiones:d.warns.map(w=>({nivel:w.lv,texto:w.t}))};
   return JSON.stringify(out,null,2); }
@@ -1536,7 +1662,8 @@ function collectPads(d){ const P=[]; const R=(x,y,w,h,layer,ex)=>P.push(Object.a
   d.parts.forEach(p=>{ switch(p.kind){
     case 'bat': if(p.holder&&p.holder.pads){ const hd=p.holder, ox=p.r-1+hd.tabOff; if(hd.pads==='coin'){ R(p.x-ox,p.y,hd.tab[0],hd.tab[1],'B'); R(p.x+ox,p.y,hd.tab[0],hd.tab[1],'B'); } else { C(p.x-ox,p.y,hd.drill+0.7,'both',{drill:hd.drill}); C(p.x+ox,p.y,hd.drill+0.7,'both',{drill:hd.drill}); } C(p.x,p.y,hd.neg,'B'); }
       else if(p.r){ R(p.x-p.r-0.6,p.y,3,4,'B'); R(p.x+p.r+0.6,p.y,3,4,'B'); C(p.x,p.y,p.r*1.3,'B'); } else { R(p.x-0.5,p.y,0.6,1.55,'B'); R(p.x+0.5,p.y,0.6,1.55,'B'); R(p.x-2.2,p.y+2.2,1.2,1.8,'B'); R(p.x+2.2,p.y+2.2,1.2,1.8,'B'); } break;
-    case 'mcu': for(let k=0;k<4;k++){ R(p.x-2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); R(p.x+2.7,p.y-1.905+k*1.27,1.55,0.6,'B'); } break;
+    case 'mcu': if(/SuperMini/.test(p.fp)){ for(let k=0;k<8;k++){ const yy=p.y-3.5*2.54+k*2.54; C(p.x-7.62,yy,1.7,'both',{drill:1.0}); C(p.x+7.62,yy,1.7,'both',{drill:1.0}); } break; }
+      { const n=/SOIC-14/.test(p.fp)?7:4; for(let k=0;k<n;k++){ const yy=p.y-(n-1)*0.635+k*1.27; R(p.x-2.7,yy,1.55,0.6,'B'); R(p.x+2.7,yy,1.55,0.6,'B'); } } break;
     case 'q': [[-0.95,1.1],[0.95,1.1],[0,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.9,0.8,'B')); break;
     case 'ic': [[-0.95,1.1],[0,1.1],[0.95,1.1],[-0.95,-1.1],[0.95,-1.1]].forEach(([dx,dy])=>R(p.x+dx,p.y+dy,0.6,1.1,'B')); break;
     case 'pas': case 'res': { const RP={1.6:[0.8,0.9,0.95],2:[0.95,1.0,1.45],2.5:[1.1,1.0,1.9],3.2:[1.475,1.15,1.8],6.3:[2.9,1.6,3.4]}[p.w]||[0.8,0.9,0.95]; R(p.x-RP[0],p.y,RP[1],RP[2],'B'); R(p.x+RP[0],p.y,RP[1],RP[2],'B'); } break;
