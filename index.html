@@ -457,6 +457,15 @@ const BATT={
   lir2450:{label:'Pila recargable LIR2450 (Li-ion, se carga por USB)',short:'LIR2450',vlo:2.75,vhi:4.2,d:24.5,fp:'badge:BatteryHolder_2450_SMD_1x24.5mm',mAh:120,v:3.6,g:6,maxmA:240,usb:true,rech:true,
     buy:'importada (AliExpress «LIR2450»); en Chile no la encontramos en tiendas. Ojo: no usar una CR2450 en este portapilas, el cargador la haría explotar',
     holders:[{id:'h2450',label:'Portapilas 24,5 mm (CR2450/LIR2450) · SMD',mpn:'portapilas 2450 SMD',mfr:'genérico',mount:'SMD',fp:'badge:BatteryHolder_2450_SMD_1x24.5mm',aprox:true,hoja:'portapilas CR2450 SMD',pads:'coin',tab:[3.0,4.0],tabOff:2.0,neg:14}]},
+  /* recargables de botón Li-ion (3,6 V, carga a 4,2 V, corte 2,75 V). Usan el mismo portapilas que la CR del mismo tamaño.
+     LIR2032 40 mAh, descarga máx. 40 mA (EEMB), Ø20 × 3,2 mm; LIR2025 25 mAh, máx. 25 mA (RS PRO), Ø20 × 2,5 mm;
+     LIR1632 30 mAh a 0,2 C (EEMB), máx. ~1 C = 30 mA, Ø16 × 3,2 mm. Nunca poner una CR (no recargable) con el cargador. */
+  lir2032:{label:'Pila recargable LIR2032 (Li-ion, se carga por USB)',short:'LIR2032',vlo:2.75,vhi:4.2,d:20,fp:'Battery:BatteryHolder_Keystone_3034_1x20mm',mAh:40,v:3.6,g:2.7,maxmA:40,usb:true,rech:true,
+    cl:'Mercado Libre Chile («LIR 2032»)',holders:[{id:'k3034',label:'Keystone 3034 · SMD (el de la CR2032)',mpn:'3034',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3034_1x20mm'}]},
+  lir2025:{label:'Pila recargable LIR2025 (Li-ion, se carga por USB)',short:'LIR2025',vlo:2.75,vhi:4.2,d:20,fp:'Battery:BatteryHolder_Keystone_3034_1x20mm',mAh:25,v:3.6,g:2.2,maxmA:25,usb:true,rech:true,
+    buy:'Steren la vende en Centroamérica; en Chile no la confirmamos (Mercado Libre o AliExpress «LIR2025»)',holders:[{id:'k3034',label:'Keystone 3034 · SMD (el de la CR2032; la 2025 es más delgada, revisa que apriete)',mpn:'3034',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3034_1x20mm'}]},
+  lir1632:{label:'Pila recargable LIR1632 (Li-ion, se carga por USB)',short:'LIR1632',vlo:2.75,vhi:4.2,d:16,fp:'badge:BatteryHolder_1632_SMD_1x16mm',mAh:30,v:3.6,g:1.8,maxmA:30,usb:true,rech:true,
+    buy:'importada (AliExpress «LIR1632»)',holders:[{id:'h1632',label:'Portapilas 16 mm (CR1632/LIR1632) · SMD',mpn:'portapilas 1632 SMD',mfr:'genérico',mount:'SMD',fp:'badge:BatteryHolder_1632_SMD_1x16mm',aprox:true,hoja:'portapilas CR1632 SMD',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:10}]},
   /* pilas botón pequeñas (11,6 mm y 4,8 mm). Datos: CR1130 48 mAh, pulso máx. 5 mA; LR1130 alcalina ~44 mAh; SR1130 óxido de plata ~85 mAh;
      SR421SW (348) 12 mAh, descarga estándar 20 µA. Con 1,5 V no encienden LEDs ni microcontroladores sin 2 en serie. */
   cr1130:{label:'Pila CR1130 · 3 V, 48 mAh',short:'CR1130',vlo:2.0,vhi:3.0,d:11.5,fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',mAh:48,v:3.0,g:1.0,maxmA:5,holders:[{id:'bk1120',label:'Portapilas 11,6 mm MPD BK-1120-SM (tipo HR1130) · SMD',mpn:'BK-1120-SM',mfr:'MPD',lcsc:'C5577667',mount:'SMD',fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',aprox:true,hoja:'MPD BK-1120-SM',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:8}]},

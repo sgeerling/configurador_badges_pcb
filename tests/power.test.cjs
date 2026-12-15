@@ -79,6 +79,19 @@ module.exports = async function (t) {
     t.ok(await page.isVisible('#inputRow'), 'lir_input: con LIR2450 se elige la entrada de carga');
     t.ok(r.ped.energia.tipo === 'lir2450' && r.ped.energia.cargador && validate(r.ped), 'lir_pedido: tipo y cargador en el pedido, válido — ' + JSON.stringify(validate.errors && validate.errors.slice(0, 2)));
 
+    // LIR2032, LIR2025 y LIR1632: recargables de botón, con portapilas y cargador
+    const lirs = await page.evaluate(() => ['lir2032', 'lir2025', 'lir1632'].map((k) => BATT[k] && [BATT[k].v, BATT[k].mAh, BATT[k].maxmA, BATT[k].d, !!BATT[k].rech]));
+    t.eq(lirs, [[3.6, 40, 40, 20, true], [3.6, 25, 25, 20, true], [3.6, 30, 30, 16, true]], 'lir_small_data: LIR2032 40 mAh, LIR2025 25 mAh, LIR1632 30 mAh, 3,6 V');
+    for (const k of ['lir2032', 'lir2025', 'lir1632']) {
+      await setup({ battery: k, input: 'auto' });
+      r = await page.evaluate(() => ({ chg: D.chg, crit: D.warns.filter((w) => w.lv === 'crit').map((w) => w.t), bt: D.parts.find((p) => p.ref === 'BT1'), ped: JSON.parse(makePedido()) }));
+      const cap = { lir2032: 40, lir2025: 25, lir1632: 30 }[k], mm = k === 'lir1632' ? '16mm' : '20mm';
+      t.ok(r.chg && r.chg.mA <= cap * 0.5 + 0.1 && r.chg.mA >= 10, k + ': carga a 0,5 C como máximo ' + JSON.stringify(r.chg));
+      t.ok(r.bt && r.bt.fp.includes(mm), k + ': portapilas de ' + mm + ' (' + (r.bt && r.bt.fp) + ')');
+      t.eq(r.crit, [], k + ': sin errores');
+      t.ok(r.ped.energia.tipo === k && validate(r.ped), k + ': pedido válido — ' + JSON.stringify(validate.errors && validate.errors.slice(0, 2)));
+    }
+
     // dónde comprar en Chile
     await setup({ battery: 'lipo110', input: 'usbc' });
     const buy = await page.textContent('#buyNote');

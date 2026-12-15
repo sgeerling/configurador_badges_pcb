@@ -157,5 +157,6 @@ Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ)
 - **Voltaje y corriente** de cada batería en la lista de Energía (voltaje nominal, capacidad y corriente máxima) y en la ficha
   técnica (rango de voltaje y corriente máxima).
 - **LIR2450**: pila de botón recargable Li-ion (3,6 V, 120 mAh, máx. 240 mA, Ø24,5 mm) con portapilas de 24,5 mm (huella
+- **LIR2032, LIR2025 y LIR1632**: recargables de botón Li-ion (3,6 V; 40/25/30 mAh; máx. 40/25/30 mA). Las de 20 mm usan el Keystone 3034 de la CR2032; la LIR1632 usa un portapilas de 16 mm aproximado (`badge:BatteryHolder_1632_SMD_1x16mm`, KiCad no trae uno). Todas llevan cargador TP4054 a 0,5 C como máximo y entrada USB. La LIR2032 se encuentra en Mercado Libre Chile.
   aproximada) y cargador TP4054 a 0,5 C desde la entrada USB.
 
