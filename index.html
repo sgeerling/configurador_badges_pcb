@@ -442,7 +442,7 @@ const RGB_PKGS={
   thtF8:{label:'WS2812D-F8 THT 8 mm (4 patitas)',short:'WS2812D-F8',mpn:'WS2812D-F8-V6',lcsc:'C55629712',fp:'copper-lcsc:LED-TH_4P-BD9.2-P1.27_XL-B1004RGBW',d:8,mA:60,vmin:3.5,g:0.7,tht:true,pads:[[-1.905,0],[-0.635,0],[0.635,0],[1.905,0]],buy:'JLC tiene poco stock: también se vende como «WS2812D-F8» o «PL9823-F8» en AliExpress y tiendas de electrónica'},
   sk6812e:{label:'SK6812MINI-E montaje inverso (3,2 × 2,8 mm)',short:'SK6812MINI-E',mpn:'SK6812MINI-E',lcsc:'C5149201',fp:'LED_SMD:LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount',w:3.2,h:2.8,mA:36,vmin:3.7,g:0.02,pads:[[-1.5,-0.7],[1.5,-0.7],[-1.5,0.7],[1.5,0.7]],padW:0.8,backOnly:true}
 };
-const rgbKey=c=>c.side==='B'?'sk6812e':(RGB_PKGS[c.pkg]&&!RGB_PKGS[c.pkg].backOnly?c.pkg:'ws2020');
+const rgbKey=c=>c.side==='B'&&!c.out?'sk6812e':(RGB_PKGS[c.pkg]&&!RGB_PKGS[c.pkg].backOnly?c.pkg:'ws2020');
 function rgbFront(){ const o={}; Object.entries(RGB_PKGS).forEach(([k,v])=>{ if(!v.backOnly) o[k]=v; }); return o; }
 function rgbBack(){ const o={}; Object.entries(RGB_PKGS).forEach(([k,v])=>{ if(v.backOnly) o[k]=v; }); return o; }
 const ledVfKey=(pkg,vf)=>LED_PKGS[pkg]&&LED_PKGS[pkg].vfs?(LED_PKGS[pkg].vfs[vf]?vf:'3'):(vf in LED_VF?vf:'auto');
@@ -561,7 +561,8 @@ function pinsNeeded(comps){ let n=0; comps.forEach(c=>{ if(c.kind==='led'&&c.beh
 function mcuFits(m,B){ if(m.supermini) return (!!B.lipo)||(!!B.ext&&B.vlo>=3.4);
   if(m.extras.includes('regulador 3,3 V')) return (!!B.usb&&!B.supercap)||(!!B.ext&&B.vlo>=3.4); return m.vmin<=B.vlo&&m.vmax>=B.vhi; }
 const FR4='#d8cf9f'; /* fibra de vidrio sin cobre ni máscara, vista con luz */
-const SIDES={F:'Frente',B:'Reverso (la luz atraviesa la fibra)'};
+const SIDES={F:'Frente',B:'Reverso (la luz atraviesa la fibra)',BX:'Reverso (la luz NO atraviesa la fibra)'};
+const BX_NOTE='<p class="note">LED normal soldado en el reverso, con la luz hacia afuera: no se ve desde el frente. Sirve para un brillo trasero, un halo sobre la ropa o una luz que se vea por detrás.</p>';
 const MASKS={negro:'#141518',verde:'#1d5a39',morado:'#4a2a6a',azul:'#1c3d70',rojo:'#86201f',blanco:'#ecece6',amarillo:'#d2ab1c'};
 const MASK_LBL={negro:'Negra',verde:'Verde',morado:'Morada',azul:'Azul',rojo:'Roja',blanco:'Blanca',amarillo:'Amarilla'};
 const GOLD='#d7b057';
@@ -824,7 +825,7 @@ function zoneRect(c){ if(c.el!=null&&ART.els[c.el]){const b=elMM(ART.els[c.el]);
 function derive(){
   const W=GEO.W,H=GEO.H,fab=S.fab==='fab',P=PRODUCTS[S.product],mount=P.mounts[S.mount];
   const tw={sig:fab?0.25:0.4,pwr:fab?0.5:0.6,heat:fab?0.2:0.4,pitch:fab?0.5:0.9};
-  const comps=S.comps.map(c=>Object.assign({},c,pos(c))); for(let k=comps.length-1;k>=0;k--){ const c=comps[k]; if(c.kind==='win'&&!(c.region&&c.region.outer)) comps.splice(k,1); } comps.forEach(c=>{ if(c.kind==='led'&&c.side==='B') c.pkg='inv1206'; if(c.kind==='rgb') c.pkg=rgbKey(c); });
+  const comps=S.comps.map(c=>Object.assign({},c,pos(c))); for(let k=comps.length-1;k>=0;k--){ const c=comps[k]; if(c.kind==='win'&&!(c.region&&c.region.outer)) comps.splice(k,1); } comps.forEach(c=>{ if((c.kind==='led'||c.kind==='rgb')&&c.side==='BX'){ c.side='B'; c.out=true; } if(c.kind==='led'&&c.side==='B'&&!c.out) c.pkg='inv1206'; if(c.kind==='rgb') c.pkg=rgbKey(c); });
   let nD=0,nTP=0,nSW=0,nTH=0;
   comps.forEach(c=>{ if(c.kind==='led'||c.kind==='rgb') c.ref='D'+(++nD); if(c.kind==='touch') c.ref='TP'+(++nTP); if(c.kind==='button') c.ref='SW'+(++nSW); if(c.kind==='termo') c.ref='Z'+(++nTH); }); let nW=0; comps.forEach(c=>{ if(c.kind==='win') c.ref='W'+(++nW); });
   const has=k=>comps.some(c=>c.kind===k);
@@ -986,7 +987,7 @@ function derive(){
     if(c.drv) warns.push({lv:'info',t:`${c.ref} usa ${c.I} mA: lo enciende un MOSFET AO3400A, porque una pata del microcontrolador entrega hasta 20 mA.`});
     if(c.I>=100) warns.push({lv:'info',t:`${c.ref} disipa ~${fmt(c.Vf*c.I/1000,2)} W: deja cobre alrededor de sus pads para que se enfríe.`}); });
   const wins=comps.filter(c=>c.kind==='win');
-  comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B').forEach(c=>{ if(!wins.some(w=>winHit(w,c.x,c.y))) warns.push({lv:'warn',t:`La luz de ${c.ref} (reverso) no se verá: no hay una ventana sin cobre encima. Agrégala con «Ventana translúcida» tocando el dibujo sobre el LED.`}); });
+  comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B'&&!c.out).forEach(c=>{ if(!wins.some(w=>winHit(w,c.x,c.y))) warns.push({lv:'warn',t:`La luz de ${c.ref} (reverso) no se verá: no hay una ventana sin cobre encima. Agrégala con «Ventana translúcida» tocando el dibujo sobre el LED.`}); });
   wins.forEach(w=>{
     const tz=comps.filter(c=>c.kind==='termo'&&c.zone&&winHit(w,c.zone.x+c.zone.w/2,c.zone.y+c.zone.h/2)).map(c=>c.ref); if(tz.length) warns.push({lv:'warn',t:`La ventana ${w.ref} cae sobre la zona termocrómica ${tz.join(', ')}: sin cobre el calefactor no funciona ahí. Usa formas distintas para cada efecto.`});
     const under=parts.filter(p=>winHit(w,p.x,p.y)).map(p=>p.ref); if(under.length) warns.push({lv:'info',t:`${under.join(', ')} ${under.length>1?'quedan':'queda'} detrás de la ventana ${w.ref} y ${under.length>1?'taparían':'taparía'} la luz. Es provisional: en el pedido la ventana es zona prohibida y KiCad ${under.length>1?'las mueve':'la mueve'}.`});
@@ -1165,10 +1166,10 @@ function drawComps(Dv){ const g=$('#compLayer'); g.innerHTML=''; SIM.glow.clear(
       if(S.view==='capas') label(g,c.x,c.y,c.ref,1.2); return; }
     const isB=(c.kind==='led'||c.kind==='rgb')&&c.side==='B';
     if(S.view==='back'&&!isB) return;
-    if(S.view!=='back'&&isB){ const lit=Dv.comps.some(w=>w.kind==='win'&&winHit(w,c.x,c.y)); const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
+    if(S.view!=='back'&&isB){ const lit=!c.out&&Dv.comps.some(w=>w.kind==='win'&&winHit(w,c.x,c.y)); const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
       const col=c.kind==='led'?LED_COLORS[c.color].hex:'#ff70c0'; if(lit) SIM.glow.set(c.id,el('circle',{r:5,fill:col,filter:'url(#glow)',opacity:0.35},gg));
-      el('circle',{r:2.2,fill:'none',stroke:lit?'#efe9dc':'#ff8a7a','stroke-width':0.18,'stroke-dasharray':'0.5 0.45',opacity:0.85},gg); if(S.sel===c.id) el('circle',{r:3,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:2.6,fill:'transparent'},gg);
-      if(S.view==='capas') label(gg,0,-3,c.ref+' (reverso)',1.1); return; }
+      el('circle',{r:2.2,fill:'none',stroke:lit||c.out?'#efe9dc':'#ff8a7a','stroke-width':0.18,'stroke-dasharray':'0.5 0.45',opacity:0.85},gg); if(S.sel===c.id) el('circle',{r:3,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:2.6,fill:'transparent'},gg);
+      if(S.view==='capas') label(gg,0,-3,c.ref+(c.out?' (reverso, hacia afuera)':' (reverso)'),1.1); return; }
     const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
     if(c.kind==='led'){ const pk=LED_PKGS[c.pkg],col=LED_COLORS[c.color].hex; const sz=pk.d||pk.w;
       SIM.glow.set(c.id,el('circle',{r:sz*1.5,fill:col,filter:'url(#glow)',opacity:0.18},gg));
@@ -1297,8 +1298,8 @@ function colorChips(scope,val){ return `<div class="field"><span>Color de la luz
 function rgbNote(k){ const p=RGB_PKGS[k]; return `<p class="note">${p.backOnly?'Se suelda en el reverso e ilumina hacia la placa: su color se ve a través de una ventana sin cobre. ':''}${p.tht?'Con patitas: se suelda a mano, ideal para kits. ':''}Muestra cualquier color; todos los RGB van en una sola cadena (un pin). ${fmt(p.vmin,1)} V mínimo · hasta ${p.mA} mA · LCSC ${p.lcsc}.</p>`; }
 function renderToolOpts(){ const o=S.opt,t=S.tool; let h='';
   if(t==='select') h='<p class="note">Elige una interacción para agregarla, o toca un componente para editarlo a la derecha.</p>';
-  if(t==='led') h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='B'?'<p class="note">LED 1206 de montaje inverso: se suelda en el reverso e ilumina hacia la placa. Su luz se ve a través de una ventana sin cobre.</p>':optSelect('tool','pkg',frontPkgs(),o.pkg,'Tipo de LED'))+colorChips('tool',o.color)+ledElecOpts('tool',o.side==='B'?'inv1206':o.pkg,o.vf,o.mA)+optSelect('tool','beh',BEH_LED,o.beh,'Comportamiento');
-  if(t==='rgb'){ const k=rgbKey({side:o.side,pkg:o.rgbPkg}); h=optSelect('tool','side',SIDES,o.side,'Cara')+optSelect('tool','rgbPkg',o.side==='B'?rgbBack():rgbFront(),k,'Tipo de LED RGB')+rgbNote(k)+optSelect('tool','rgbBeh',BEH_RGB,o.rgbBeh,'Efecto'); }
+  if(t==='led') h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='BX'?BX_NOTE:'')+(o.side==='B'?'<p class="note">LED 1206 de montaje inverso: se suelda en el reverso e ilumina hacia la placa. Su luz se ve a través de una ventana sin cobre.</p>':optSelect('tool','pkg',frontPkgs(),o.pkg,'Tipo de LED'))+colorChips('tool',o.color)+ledElecOpts('tool',o.side==='B'?'inv1206':o.pkg,o.vf,o.mA)+optSelect('tool','beh',BEH_LED,o.beh,'Comportamiento');
+  if(t==='rgb'){ const k=rgbKey({side:o.side,pkg:o.rgbPkg}); h=optSelect('tool','side',SIDES,o.side,'Cara')+(o.side==='BX'?BX_NOTE:'')+optSelect('tool','rgbPkg',o.side==='B'?rgbBack():rgbFront(),k,'Tipo de LED RGB')+rgbNote(k)+optSelect('tool','rgbBeh',BEH_RGB,o.rgbBeh,'Efecto'); }
   if(t==='win') h=`<p class="note">Zona sin cobre en ambas caras y sin máscara: la fibra de vidrio (FR4) queda translúcida y deja ver la luz de un LED del reverso. Toca una de las superficies <b>negras y cerradas</b> de tu dibujo (marcadas en amarillo): cada zona negra por separado, aunque sea un hueco dentro de una forma blanca. La ventana toma su silueta exacta.</p>${!ART.regions?'<p class="note">Analizando las superficies del dibujo…</p>':winCandidates().length?'':'<p class="note"><b>Tu dibujo no tiene superficies negras cerradas.</b> Pinta de negro en tu SVG las zonas que quieras translúcidas y vuelve a cargarlo.</p>'}`;
   if(t==='termo') h=optSelect('tool','pigment',PIGMENTS,o.pigment,'Pigmento')+optSelect('tool','act',ACT_TERMO,o.act,'Se calienta')+optSelect('tool','heater',HEATERS,o.heater,'Calefactor');
   if(t==='touch') h='<p class="note">Un círculo de cobre conectado al microcontrolador. Al tocarlo se activa todo lo marcado como “al tocar”.</p>';
@@ -1325,7 +1326,7 @@ function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&S.sel.
   const c=S.comps.find(x=>x.id===S.sel); if(!c){p.innerHTML='';return;} const d=D.comps.find(x=>x.id===c.id)||{};
   const names={led:'Luz LED',rgb:'Luz de colores',termo:'Zona termocrómica',touch:'Sensor de toque',button:'Botón',win:'Ventana translúcida'};
   let h=`<div class="sel-head"><h2>${names[c.kind]} <span class="pill">${d.ref||''}</span></h2><button class="link danger" id="selDel">Eliminar</button></div>`;
-  if(c.kind==='led'||c.kind==='rgb') h+=optSelect('sel','side',SIDES,c.side||'F','Cara');
+  if(c.kind==='led'||c.kind==='rgb') h+=optSelect('sel','side',SIDES,c.side||'F','Cara')+(c.side==='BX'?BX_NOTE:'');
   if(c.kind==='led'){ const dc=D.comps.find(x=>x.id===c.id)||{}; h+=(c.side==='B'?'<p class="note">LED 1206 de montaje inverso (ilumina hacia la placa).</p>':optSelect('sel','pkg',frontPkgs(),c.pkg,'Tipo de LED'))+colorChips('sel',c.color)+ledElecOpts('sel',dc.pkg||c.pkg,c.vf,c.mA)+(dc.I&&(dc.drv||ledLcsc(dc))?`<p class="note">${[dc.drv?'Lo enciende un MOSFET AO3400A':'',ledLcsc(dc)?'Pieza LCSC '+ledLcsc(dc):''].filter(Boolean).join(' · ')}</p>`:'')+optSelect('sel','beh',BEH_LED,c.beh,'Comportamiento')+`<div class="calc"><span>Resistencia: ${d.R?ohm(d.R)+' ('+resPkg(d.Rw||0).lbl+')':'ninguna'}</span><span>LED: ${fmt(d.Vf,1)} V · ${d.I} mA con ${fmt(D.B.v,1)} V</span></div>`; }
   if(c.kind==='rgb'){ const k=rgbKey(c); h+=optSelect('sel','pkg',c.side==='B'?rgbBack():rgbFront(),k,'Tipo de LED RGB')+rgbNote(k)+optSelect('sel','beh',BEH_RGB,c.beh,'Efecto'); }
   if(c.kind==='termo'){ h+=optSelect('sel','pigment',PIGMENTS,c.pigment,'Pigmento')+optSelect('sel','act',ACT_TERMO,c.act,'Se calienta')+optSelect('sel','heater',HEATERS,c.heater,'Calefactor');
@@ -1335,7 +1336,7 @@ function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&S.sel.
   if(c.kind==='touch') h+='<p class="note">Pad de cobre conectado al microcontrolador por una vía.</p>';
   if(c.kind==='win'){ h+='<p class="note">Usa la silueta de la superficie negra del dibujo que tocaste.</p>';
     h+=`<label class="field chk"><input type="checkbox" data-scope="sel" data-k="mask" ${c.mask?'checked':''}> Quitar la máscara en ambas caras (deja la fibra a la vista)</label><label class="field chk"><input type="checkbox" data-scope="sel" data-k="silk" ${c.silk?'checked':''}> Mantener la serigrafía del dibujo encima</label>`;
-    const n=d.ref?D.comps.filter(x=>(x.kind==='led'||x.kind==='rgb')&&x.side==='B'&&winHit(d,x.x,x.y)).map(x=>x.ref):[]; h+=`<p class="note">Sin cobre en ninguna cara. ${n.length?'Ilumina: '+n.join(', ')+'.':'Ningún LED del reverso debajo todavía: pon uno con la cara «Reverso».'} La FR4 de 1,6 mm difunde la luz; con 0,8 mm se ve más nítida.</p>`; }
+    const n=d.ref?D.comps.filter(x=>(x.kind==='led'||x.kind==='rgb')&&x.side==='B'&&!x.out&&winHit(d,x.x,x.y)).map(x=>x.ref):[]; h+=`<p class="note">Sin cobre en ninguna cara. ${n.length?'Ilumina: '+n.join(', ')+'.':'Ningún LED del reverso debajo todavía: pon uno con la cara «Reverso».'} La FR4 de 1,6 mm difunde la luz; con 0,8 mm se ve más nítida.</p>`; }
   p.innerHTML=h; }
 function renderSummary(){ const d=D;
   const hrs=d.hours===Infinity?'—':(d.minutes!==null&&d.minutes<120)?fmt(d.minutes,d.minutes<10?1:0)+' min':d.hours>=48?fmt(d.hours/24,0)+' días':fmt(d.hours,d.hours<10?1:0)+' h';
@@ -1472,7 +1473,7 @@ function makeArt(){ const fab=S.fab==='fab'; const groups=fab?{silk:[0.7,1.01],c
     ${parts.join('\n    ')}
   </g>
 </svg>`; }
-function makeJSON(){ const d=D; const comp=c=>{const o={ref:c.ref,tipo:c.kind,x_mm:r3(c.x),y_mm:r3(c.y),lado:(c.kind==='button'||c.side==='B')?'reverso':'frente'};
+function makeJSON(){ const d=D; const comp=c=>{const o={ref:c.ref,tipo:c.kind,x_mm:r3(c.x),y_mm:r3(c.y),lado:(c.kind==='button'||c.side==='B')?'reverso':'frente'}; if((c.kind==='led'||c.kind==='rgb')&&c.side==='B') o.luz=c.out?'hacia_afuera':'atraviesa_fibra';
     if(c.kind==='led') Object.assign(o,{huella:LED_PKGS[c.pkg].fp,color:c.color,comportamiento:c.beh,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,lcsc:ledLcsc(c),driver:c.drv?'AO3400A':null});
     if(c.kind==='rgb') Object.assign(o,{huella:RGB_PKGS[c.pkg].fp,lcsc:RGB_PKGS[c.pkg].lcsc,efecto:c.beh});
     if(c.kind==='termo') Object.assign(o,{pigmento:c.pigment,activacion:c.act,calefactor:c.heater,zona_mm:{x:r3(c.zone.x),y:r3(c.zone.y),ancho:r3(c.zone.w),alto:r3(c.zone.h)},potencia_w:r3(c.heatP),corriente_ma:Math.round(c.heatI)});
@@ -1513,6 +1514,7 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
     if(c.kind==='led'){ o.valor=`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`; o.lcsc=ledLcsc(c); if(c.side==='B'||!LED_PKGS[c.pkg].fp.startsWith('LED_')) o.huella=LED_PKGS[c.pkg].fp; if(LED_PKGS[c.pkg].vfs) o.valor+=' '+LED_PKGS[c.pkg].vfs[c.vf].mpn; o.funcion={control:c.beh==='fijo'?'fijo':'mcu',comportamiento:c.beh,color:c.color,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,resistencia_encapsulado:resPkg(c.Rw||0).lbl}; if(c.drv) o.funcion.driver='AO3400A'; }
     if(c.kind==='led'&&c.grp){ o.funcion.control='temporizador'; o.funcion.salida=c.grp; o.funcion.polaridad=(c.grp==='B'&&d.M.timer===1)?'enciende_en_bajo':'enciende_en_alto'; }
     if(c.kind==='rgb'){ const rp=RGB_PKGS[c.pkg]; o.valor='LED RGB '+rp.mpn+(rp.backOnly?' (montaje inverso)':''); o.lcsc=rp.lcsc; o.huella=rp.fp; o.funcion={control:'mcu',efecto:c.beh,corriente_ma:rp.mA,voltaje_min_v:rp.vmin}; }
+    if((c.kind==='led'||c.kind==='rgb')&&c.side==='B'){ o.funcion.luz=c.out?'hacia_afuera':'atraviesa_fibra'; if(c.out) o.valor+=' (reverso, luz hacia afuera)'; }
     if(c.kind==='touch'){ o.valor='Pad de toque Ø4 mm (cobre)'; o.funcion={control:'mcu'}; }
     if(c.kind==='button'){ o.valor='Pulsador SMD PTS810'; o.funcion={control:c.action==='modo'?'mcu':'energia',accion:c.action}; }
     if(c.kind==='termo'){ o.valor='Zona termocrómica · '+PIGMENTS[c.pigment].label; o.funcion={control:'mcu',pigmento:c.pigment,activacion:c.act,calefactor:c.heater,n_resistencias:c.nH||0,resistencia_ohm:r3(c.Rh||0),potencia_w:r3(c.heatP||0),corriente_ma:Math.round(c.heatI||0)};
@@ -1604,7 +1606,7 @@ function makeKicad(){ const d=D,P=outlinePts(); const X=x=>r3(x+OX),Y=y=>r3(y+OY
   d.holes.forEach(h=>L.push(`hole(${X(h.x)}, ${Y(h.y)}, ${h.d})`));
   const WPk=winPolys(d); if(WPk.length){ L.push('','# Ventanas translúcidas: sin cobre en ambas caras (área prohibida) y sin máscara, para la luz de los LEDs del reverso'); WPk.forEach(x=>x.polys.forEach(pl=>L.push(`keepout([${rdpClosed(pl,0.03).map(p=>`(${X(p[0])}, ${Y(p[1])})`).join(', ')}], mask=${x.w.mask?'True':'False'})  # ${x.w.ref}`))); }
   L.push('','# Componentes del frente (y LEDs de montaje inverso en el reverso)');
-  d.comps.forEach(c=>{ if(c.kind==='led') L.push(`place('${LED_PKGS[c.pkg].fp}', '${c.ref}', 'LED ${LED_COLORS[c.color].label}${c.side==='B'?' montaje inverso':''}', ${X(c.x)}, ${Y(c.y)}${c.side==='B'?', back=True':''})`);
+  d.comps.forEach(c=>{ if(c.kind==='led') L.push(`place('${LED_PKGS[c.pkg].fp}', '${c.ref}', 'LED ${LED_COLORS[c.color].label}${c.side==='B'&&!c.out?' montaje inverso':''}', ${X(c.x)}, ${Y(c.y)}${c.side==='B'?', back=True':''})`);
     if(c.kind==='rgb') L.push(`place('${RGB_PKGS[c.pkg].fp}', '${c.ref}', '${RGB_PKGS[c.pkg].mpn}', ${X(c.x)}, ${Y(c.y)}${c.side==='B'?', back=True':''})`);
     if(c.kind==='touch') L.push(`place('TestPoint:TestPoint_Pad_D4.0mm', '${c.ref}', 'Toque', ${X(c.x)}, ${Y(c.y)})`);
     if(c.kind==='button') L.push(`place('Button_Switch_SMD:SW_SPST_PTS810', '${c.ref}', 'Pulsador', ${X(c.x)}, ${Y(c.y)}, back=True)`);
