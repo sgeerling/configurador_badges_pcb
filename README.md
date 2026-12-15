@@ -154,4 +154,8 @@ Vout = 0,5 V × (1 + R1/R2) (2,0 V: 390 kΩ / 130 kΩ; 2,2 V: 680 kΩ / 200 kΩ)
 - **Controladores**: ESP32-C3 SuperMini (placa con USB-C propio, que también puede alimentar la pieza) y temporizadores TLC555,
   NE555 y TLC556 para parpadear LEDs sin programar (ritmo elegible, LEDs juntos o alternados, dos ritmos con el 556).
 - **Dónde comprar en Chile**: bajo «Control» aparece dónde conseguir la batería, el conector y el controlador elegidos.
+- **Voltaje y corriente** de cada batería en la lista de Energía (voltaje nominal, capacidad y corriente máxima) y en la ficha
+  técnica (rango de voltaje y corriente máxima).
+- **LIR2450**: pila de botón recargable Li-ion (3,6 V, 120 mAh, máx. 240 mA, Ø24,5 mm) con portapilas de 24,5 mm (huella
+  aproximada) y cargador TP4054 a 0,5 C desde la entrada USB.
 

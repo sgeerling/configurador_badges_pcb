@@ -63,6 +63,22 @@ module.exports = async function (t) {
     await setup({ battery: 'cr2032', input: 'auto' });
     t.ok(!(await page.isVisible('#inputRow')), 'pwr_coin_noinput: con pila de botón no se ofrece entrada');
 
+    // voltaje y corriente visibles en cada batería
+    const vi = await page.$$eval('#selBatt option', (o) => o.filter((x) => !['auto', 'externa'].includes(x.value)).map((x) => x.textContent));
+    t.ok(vi.every((s) => /\d V/.test(s) && /máx\. [\d.,]+ mA/.test(s)), 'pwr_vi: cada batería muestra voltaje y corriente máxima ' + JSON.stringify(vi.filter((s) => !(/\d V/.test(s) && /máx\. [\d.,]+ mA/.test(s)))));
+    t.ok(vi.some((s) => /LIR2450/.test(s) && /3,6 V/.test(s) && /120 mAh/.test(s) && /240 mA/.test(s)), 'lir_option: LIR2450 3,6 V, 120 mAh, máx. 240 mA');
+    const facts = await page.textContent('#facts');
+    t.ok(/máx\./.test(facts), 'pwr_vi_facts: la ficha técnica muestra la corriente máxima de la batería');
+
+    // LIR2450: pila de botón recargable con cargador
+    await setup({ battery: 'lir2450', input: 'auto' });
+    r = await page.evaluate(() => ({ crit: D.warns.filter((w) => w.lv === 'crit').map((w) => w.t), chg: D.chg, bt: D.parts.find((p) => p.ref === 'BT1'), u2: D.parts.find((p) => p.ref === 'U2'), ped: JSON.parse(makePedido()) }));
+    t.eq(r.crit, [], 'lir_ok: sin errores con LIR2450');
+    t.ok(r.chg && r.chg.mA >= 50 && r.chg.mA <= 60 && r.u2 && /TP4054/.test(r.u2.val), 'lir_charge: se carga con TP4054 a 0,5 C como máximo (50–60 mA) ' + JSON.stringify(r.chg));
+    t.ok(r.bt && /2450/.test(r.bt.fp) && r.bt.r >= 12, 'lir_holder: portapilas de 24,5 mm');
+    t.ok(await page.isVisible('#inputRow'), 'lir_input: con LIR2450 se elige la entrada de carga');
+    t.ok(r.ped.energia.tipo === 'lir2450' && r.ped.energia.cargador && validate(r.ped), 'lir_pedido: tipo y cargador en el pedido, válido — ' + JSON.stringify(validate.errors && validate.errors.slice(0, 2)));
+
     // dónde comprar en Chile
     await setup({ battery: 'lipo110', input: 'usbc' });
     const buy = await page.textContent('#buyNote');

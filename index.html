@@ -452,6 +452,11 @@ const BATT={
     holders:[{id:'k3034',label:'Keystone 3034 · SMD',mpn:'3034',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3034_1x20mm'}]},
   cr1220:{label:'Pila CR1220',short:'CR1220',vlo:2.0,vhi:3.0,d:12.5,fp:'Battery:BatteryHolder_Keystone_3001_1x12mm',mAh:38,v:3.0,g:1.4,maxmA:5,
     holders:[{id:'k3001',label:'Keystone 3001 · THT',mpn:'3001',mfr:'Keystone',mount:'THT',fp:'Battery:BatteryHolder_Keystone_3001_1x12mm'},{id:'k3000',label:'Keystone 3000 · SMD',mpn:'3000',mfr:'Keystone',mount:'SMD',fp:'Battery:BatteryHolder_Keystone_3000_1x12mm'}]},
+  /* LIR2450: pila de botón recargable Li-ion (mismo tamaño que la CR2450). 3,6 V nominal, carga a 4,2 V, corte 2,75 V, 120 mAh,
+     descarga máx. 2 C = 240 mA, carga estándar 0,5 C = 60 mA (TP4054). Ø24,5 × 5 mm, ~6 g. */
+  lir2450:{label:'Pila recargable LIR2450 (Li-ion, se carga por USB)',short:'LIR2450',vlo:2.75,vhi:4.2,d:24.5,fp:'badge:BatteryHolder_2450_SMD_1x24.5mm',mAh:120,v:3.6,g:6,maxmA:240,usb:true,rech:true,
+    buy:'importada (AliExpress «LIR2450»); en Chile no la encontramos en tiendas. Ojo: no usar una CR2450 en este portapilas, el cargador la haría explotar',
+    holders:[{id:'h2450',label:'Portapilas 24,5 mm (CR2450/LIR2450) · SMD',mpn:'portapilas 2450 SMD',mfr:'genérico',mount:'SMD',fp:'badge:BatteryHolder_2450_SMD_1x24.5mm',aprox:true,hoja:'portapilas CR2450 SMD',pads:'coin',tab:[3.0,4.0],tabOff:2.0,neg:14}]},
   /* pilas botón pequeñas (11,6 mm y 4,8 mm). Datos: CR1130 48 mAh, pulso máx. 5 mA; LR1130 alcalina ~44 mAh; SR1130 óxido de plata ~85 mAh;
      SR421SW (348) 12 mAh, descarga estándar 20 µA. Con 1,5 V no encienden LEDs ni microcontroladores sin 2 en serie. */
   cr1130:{label:'Pila CR1130 · 3 V, 48 mAh',short:'CR1130',vlo:2.0,vhi:3.0,d:11.5,fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',mAh:48,v:3.0,g:1.0,maxmA:5,holders:[{id:'bk1120',label:'Portapilas 11,6 mm MPD BK-1120-SM (tipo HR1130) · SMD',mpn:'BK-1120-SM',mfr:'MPD',lcsc:'C5577667',mount:'SMD',fp:'badge:BatteryHolder_MPD_BK-1120-SM_1x11.6mm',aprox:true,hoja:'MPD BK-1120-SM',pads:'coin',tab:[2.5,3.0],tabOff:1.6,neg:8}]},
@@ -647,12 +652,15 @@ const ohm=r=>r===0?'0 Ω (puente)':r>=1e6?fmt(r/1e6,r%1e6?1:0)+' MΩ':r>=1000?fm
 const capLbl=C=>C>=1e-6?fmt(C*1e6,C*1e6%1?1:0)+' µF':fmt(C*1e9,0)+' nF';
 /* 555 astable: t_alto = 0,693·(R1+R2)·C, t_bajo = 0,693·R2·C. Con R1 = 1 kΩ queda ~50 %.
    El CMOS (TLC555/556) prefiere resistencias altas (menos consumo); el NE555 ~100 kΩ. */
+/* nombre de la batería con su voltaje, capacidad y corriente máxima */
+function battLbl(b){ if(b.ext) return b.label; const base=b.label.replace(/ · [\d,]+ V, [\d,]+ mAh/,'').replace(/ \+ USB-C$/,'');
+  const cap=b.supercap?'':` · ${fmt(b.mAh,b.mAh<10?1:0)} mAh`; return `${base} — ${fmt(b.v,1)} V${cap} · máx. ${fmt(b.maxmA,b.maxmA<1?2:0)} mA`; }
 /* dónde comprar en Chile la energía, la entrada y el control elegidos */
 function buyNote(d){ if(!d.comps.length) return ''; const b=BATT[d.bk], L=[];
   const coin='pila en supermercados, farmacias y relojerías; portapilas en MCI Electronics o Mercado Libre Chile';
   if(!b.ext) L.push(`${b.short}: ${b.cl?'en Chile, '+b.cl:b.buy?b.buy:b.d&&!b.supercap?coin:'consultar en Mercado Libre Chile'}`);
   if(d.IN&&d.inId!=='ninguna'&&!d.IN.onMcu) L.push(`${d.IN.short}: ${d.IN.cl?'en Chile, '+d.IN.cl:d.IN.buy||''}`);
-  if(d.B.lipo) L.push('cargador TP4054: chip suelto importado; en Chile hay módulos TP4056 en Mercado Libre');
+  if(d.B.lipo||d.B.rech) L.push('cargador TP4054: chip suelto importado; en Chile hay módulos TP4056 en Mercado Libre');
   if(d.M&&d.needMCU&&(d.M.cl||d.M.buy)) L.push(`${d.M.short}: ${d.M.cl?'en Chile, '+d.M.cl:d.M.buy}`);
   return L.length?'Dónde comprar en Chile — '+L.join(' · '):''; }
 function timerCalc(f,M){ const T=1/Math.max(0.05,f), cmos=M.src<=10; let best=null;
@@ -891,7 +899,7 @@ function derive(){
     if(M.supermini&&B.lipo) parts.push({ref:'D20',kind:'pas',...near(2,0),w:2.7,h:1.6,fp:'Diode_SMD:D_SOD-123',val:'B5819W Schottky',side:'B',note:'LiPo → pin 5V de la SuperMini; evita que su USB-C cargue la LiPo sin control'}); }
   const hub=mcu?{x:mcu.x,y:mcu.y}:rail;
   let chg=null;
-  if(B.lipo){ const I=clamp(Math.round(B.mAh*0.5),10,500), R=e24(1e6/I); chg={mA:+(1e6/R).toFixed(1),R}; }
+  if(B.lipo||B.rech){ const I=clamp(Math.round(B.mAh*0.5),10,500), R=e24(1e6/I); chg={mA:+(1e6/R).toFixed(1),R}; }
   if(B.usb&&IN.usb){ const bx=ctr.x,ih=IN.h||7.3,by=bottomY(bx)-(IN.plug?ih*0.4:ih*0.63);
     if(!IN.onMcu) parts.push({ref:'J1',kind:'usb',x:bx,y:by,w:IN.w,h:ih,fp:IN.fp,val:IN.short+' 5 V',lcsc:IN.lcsc||null,side:'B',note:IN.cc?'CC1 y CC2 con 5,1 kΩ a GND':''});
     const src=IN.onMcu&&mcu?{x:mcu.x,y:mcu.y}:{x:bx,y:by-2};
@@ -966,7 +974,7 @@ function derive(){
   { const b=movables.find(m=>m.key==='bat'), u=movables.find(m=>m.key==='mcu'); if(b&&u&&(b.manual||u.manual)){ const R=b.r||Math.max(b.w,b.h)/2; if(Math.hypot(b.x-u.x,b.y-u.y)<R+Math.max(u.w,u.h)/2) warns.push({lv:'warn',t:'El chip de control queda encima de la batería: sepáralos para que no choquen.'}); } }
   mounts.forEach(m=>{ const rr=m.r+0.6; const ok=Array.from({length:12},(_,k)=>insideBoard(m.x+rr*Math.cos(k*Math.PI/6),m.y+rr*Math.sin(k*Math.PI/6))).every(Boolean)&&insideBoard(m.x,m.y);
     if(!ok) warns.push({lv:'crit',t:`La sujeción «${m.label}» queda fuera de la placa o muy pegada al borde. Muévela hacia adentro o usa «Posición automática».`}); });
-  if(comps.length&&B.lipo&&!IN.usb) warns.push({lv:'crit',t:`La ${B.short} necesita cargarse por USB: elige una entrada USB-C, micro-USB o USB macho. Por ${IN.short} no se puede cargar.`});
+  if(comps.length&&(B.lipo||B.rech)&&!IN.usb) warns.push({lv:'crit',t:`La ${B.short} necesita cargarse por USB: elige una entrada USB-C, micro-USB o USB macho. Por ${IN.short} no se puede cargar.`});
   if(comps.length&&B.ext) warns.push({lv:'info',t:IN.onMcu?`Sin batería: la pieza funciona enchufada al USB-C de la SuperMini (5 V).`:IN.ext?`Sin batería: la pieza funciona conectada por ${IN.short} a ${EXTV[S.extV||'3.7'].label}.`:`Sin batería: la pieza funciona solo enchufada por ${IN.short} (5 V).`});
   if(comps.length&&IN.plug&&!IN.onMcu) warns.push({lv:'info',t:`El ${IN.short} sobresale del borde inferior de la pieza para poder enchufarlo: déjalo libre de arte y sujeciones.`});
   if(comps.length&&IN.buy&&!IN.onMcu) warns.push({lv:'info',t:`El ${IN.short} es ${IN.buy}.`});
@@ -1230,7 +1238,7 @@ function renderPanels(){
   $('#maskRow').innerHTML=S.fab==='fab'?'<span class="lbl">Color de máscara</span>'+Object.keys(MASKS).map(k=>`<button class="chip" data-mask="${k}" aria-pressed="${k===S.mask}" title="Máscara ${MASK_LBL[k]}" aria-label="Máscara ${MASK_LBL[k]}" style="background:${MASKS[k]}"></button>`).join('')+'<p class="note">Acabado dorado (ENIG) en el cobre expuesto y serigrafía en los tonos claros del dibujo.</p>'
     :'<p class="note">Cobre desnudo pulido. Los tonos oscuros del dibujo se fresan hasta la fibra, los medios quedan como pátina grabada con el láser y los claros como cobre brillante.</p>';
   $('#selMcu').innerHTML=`<option value="auto" ${S.mcu==='auto'?'selected':''}>Automático (ahora: ${D.M?D.M.short:'ninguno sirve'})</option>`+Object.entries(MCUS).map(([k,m])=>`<option value="${k}" ${S.mcu===k?'selected':''}>${m.label}${m.pins?' · '+m.pins+' patas':''}</option>`).join('');
-  const sb=$('#selBatt'); sb.innerHTML=`<option value="auto" ${S.battery==='auto'?'selected':''}>Automática (ahora: ${BATT[D.bk].short})</option>`+Object.keys(BATT).map(k=>`<option value="${k}" ${S.battery===k?'selected':''}>${BATT[k].label}</option>`).join('');
+  const sb=$('#selBatt'); sb.innerHTML=`<option value="auto" ${S.battery==='auto'?'selected':''}>Automática (ahora: ${BATT[D.bk].short})</option>`+Object.keys(BATT).map(k=>`<option value="${k}" ${S.battery===k?'selected':''}>${battLbl(BATT[k])}</option>`).join('');
   { const L=BATT[D.bk].holders||[]; $('#holderRow').hidden=!L.length; $('#selHolder').innerHTML=L.map(h=>`<option value="${h.id}" ${D.HB&&D.HB.id===h.id?'selected':''}>${h.label}</option>`).join(''); }
   { const b0=BATT[D.bk], HZ=[['0.5','Lento (0,5 Hz)'],['1','1 vez por segundo (1 Hz)'],['2','Rápido (2 Hz)'],['3','3 Hz'],['5','Muy rápido (5 Hz)']], hz=(v)=>HZ.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
     $('#batConnRow').hidden=!b0.lipo; $('#selBatConn').innerHTML=Object.entries(BATCONN).map(([k,c])=>`<option value="${k}" ${(S.batConn||'ph')===k?'selected':''}>${c.label}</option>`).join('');
@@ -1296,7 +1304,7 @@ function renderSel(){ const p=$('#selPanel'); if(typeof S.sel==='string'&&S.sel.
 function renderSummary(){ const d=D;
   const hrs=d.hours===Infinity?'—':(d.minutes!==null&&d.minutes<120)?fmt(d.minutes,d.minutes<10?1:0)+' min':d.hours>=48?fmt(d.hours/24,0)+' días':fmt(d.hours,d.hours<10?1:0)+' h';
   $('#kpis').innerHTML=`<div class="kpi"><b>${hrs}</b><span>Autonomía de uso continuo</span></div><div class="kpi"><b>${fmt(d.weight)} g</b><span>Peso ${S.product==='aro'?'de cada aro':'aprox.'}</span></div><div class="kpi"><b>${d.comps.length}</b><span>Interacciones</span></div>`;
-  const facts=[['Placa',`${fmt(d.W)} × ${fmt(d.H)} × ${d.P.thick} mm`],['Fabricación',S.fab==='fab'?'PCB de fábrica, máscara '+MASK_LBL[S.mask].toLowerCase():'Fresado en Makera Z1'],['Energía',(d.B.ext?'Sin batería · '+d.IN.short+' '+fmt(d.B.v,1)+' V':d.B.label+(d.B.usb&&d.IN?' · entrada '+d.IN.short:''))+(d.auto?' · auto':'')],['Consumo medio / pico',`${fmt(d.avg,1)} / ${fmt(d.peak,0)} mA`],['Cerebro',d.timer?`${d.M.short} · ${fmt(d.timer.f,2)} Hz${d.timer2?' y '+fmt(d.timer2.f,2)+' Hz':''}`:d.needMCU?`${d.M.short} (${d.pinsReq}/${d.M.pins} patas)`:'No necesita'],['Pistas señal / potencia',`${d.tw.sig} / ${d.tw.pwr} mm`]];
+  const facts=[['Placa',`${fmt(d.W)} × ${fmt(d.H)} × ${d.P.thick} mm`],['Fabricación',S.fab==='fab'?'PCB de fábrica, máscara '+MASK_LBL[S.mask].toLowerCase():'Fresado en Makera Z1'],['Energía',(d.B.ext?'Sin batería · '+d.IN.short+' '+fmt(d.B.v,1)+' V':d.B.label+(d.B.usb&&d.IN?' · entrada '+d.IN.short:''))+(d.auto?' · auto':'')],['Batería: voltaje / corriente',d.B.ext?`${fmt(d.B.v,1)} V · máx. ${fmt(d.B.maxmA,0)} mA (${d.IN.short})`:`${fmt(d.B.vlo,1)}–${fmt(d.B.vhi,1)} V · máx. ${fmt(d.B.maxmA,d.B.maxmA<1?2:0)} mA`],['Consumo medio / pico',`${fmt(d.avg,1)} / ${fmt(d.peak,0)} mA`],['Cerebro',d.timer?`${d.M.short} · ${fmt(d.timer.f,2)} Hz${d.timer2?' y '+fmt(d.timer2.f,2)+' Hz':''}`:d.needMCU?`${d.M.short} (${d.pinsReq}/${d.M.pins} patas)`:'No necesita'],['Pistas señal / potencia',`${d.tw.sig} / ${d.tw.pwr} mm`]];
   if(S.product==='aro') facts.splice(1,0,['Cantidad','2 placas (par)']);
   $('#facts').innerHTML=facts.map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join('');
   $('#warns').innerHTML=d.warns.map(w=>`<li class="${w.lv}"><b>${{crit:'Bloquea',warn:'Revisar',info:'Nota',ok:'Listo'}[w.lv]}:</b> ${w.t}</li>`).join('');
