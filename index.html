@@ -423,12 +423,13 @@ const LED_PKGS={
   tht5:{label:'THT 5 mm (patitas)',fp:'LED_THT:LED_D5.0mm',d:5,mA:3,mAmax:20,g:0.35,tht:true},
   tht8:{label:'THT 8 mm (patitas)',fp:'LED_THT:LED_D8.0mm',d:8,mA:5,mAmax:20,g:0.7,tht:true},
   tht10:{label:'THT 10 mm (patitas)',fp:'LED_THT:LED_D10.0mm',d:10,mA:10,mAmax:30,g:1.1,tht:true},
-  inv1206:{label:'LED 1206 montaje inverso',fp:'LED_SMD:LED_1206_3216Metric',w:3.2,h:1.6,mA:5,mAmax:20,g:0.02,pad:[1.15,1.8,1.475],backOnly:true}
+  /* montaje inverso: la lente se mete en un agujero ovalado de 1,8 × 2,4 mm (huella de KiCad con NPTH); sin agujero el LED no asienta */
+  inv1206:{label:'LED 1206 montaje inverso',fp:'LED_SMD:LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm',w:3.2,h:1.6,mA:5,mAmax:20,g:0.02,pad:[0.95,1.75,1.55],backOnly:true,hole:{w:1.8,h:2.4,shape:'ovalo'}}
 };
 const LED_MA=[1,2,5,10,15,20,25,30,60,100,150,200,350];
 const LED_VF={auto:'Según el color','1.8':'1,8 V','2.0':'2,0 V','2.2':'2,2 V','2.6':'2,6 V','3.0':'3,0 V','3.3':'3,3 V'};
 /* piezas reales con stock en JLC (encapsulado:color) */
-const LED_LCSC={'s0603:rojo':'C2286','s0603:blanco':'C2290','s0805:rojo':'C84256','s0805:verde':'C2297','s1206:rojo':'C2827254','inv1206:rojo':'C2827254',
+const LED_LCSC={'s0603:rojo':'C2286','s0603:blanco':'C2290','s0805:rojo':'C84256','s0805:verde':'C2297','s1206:rojo':'C2827254','inv1206:rojo':'C2827254','inv1206:verde':'C3646937','inv1206:azul':'C3646941',
   'tht3:rojo':'C779429','tht5:rojo':'C779439','tht8:rojo':'C5181308','tht8:ambar':'C5831689'};
 /* LEDs RGB direccionables (WS2812 / SK6812: un solo pin de datos para toda la cadena). Stock JLC revisado en dic. 2026.
    mA = consumo en blanco a fondo; vmin = voltaje mínimo de alimentación según la hoja de datos. */
@@ -440,9 +441,14 @@ const RGB_PKGS={
   ws5050:{label:'WS2812B 5050 (5,0 × 5,0 mm, el más brillante)',short:'WS2812B 5050',mpn:'WS2812B-V6',lcsc:'C52917433',fp:'LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm',w:5,h:5,mA:60,vmin:3.5,g:0.08,pads:[[-2.45,-1.6],[2.45,-1.6],[-2.45,1.6],[2.45,1.6]],padW:1.5},
   thtF5:{label:'WS2812D-F5 THT 5 mm (4 patitas)',short:'WS2812D-F5',mpn:'WS2812D-F5-V6',lcsc:'C55629711',fp:'LED_THT:LED_D5.0mm-4_RGB',d:5,mA:36,vmin:3.5,g:0.35,tht:true,pads:[[-1.905,0],[-0.635,0],[0.635,0],[1.905,0]]},
   thtF8:{label:'WS2812D-F8 THT 8 mm (4 patitas)',short:'WS2812D-F8',mpn:'WS2812D-F8-V6',lcsc:'C55629712',fp:'copper-lcsc:LED-TH_4P-BD9.2-P1.27_XL-B1004RGBW',d:8,mA:60,vmin:3.5,g:0.7,tht:true,pads:[[-1.905,0],[-0.635,0],[0.635,0],[1.905,0]],buy:'JLC tiene poco stock: también se vende como «WS2812D-F8» o «PL9823-F8» en AliExpress y tiendas de electrónica'},
-  sk6812e:{label:'SK6812MINI-E montaje inverso (3,2 × 2,8 mm)',short:'SK6812MINI-E',mpn:'SK6812MINI-E',lcsc:'C5149201',fp:'LED_SMD:LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount',w:3.2,h:2.8,mA:36,vmin:3.7,g:0.02,pads:[[-1.5,-0.7],[1.5,-0.7],[-1.5,0.7],[1.5,0.7]],padW:0.8,backOnly:true}
+  sk6812e:{label:'SK6812MINI-E montaje inverso (3,2 × 2,8 mm)',short:'SK6812MINI-E',mpn:'SK6812MINI-E',lcsc:'C5149201',fp:'LED_SMD:LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount',w:3.2,h:2.8,mA:36,vmin:3.7,g:0.02,pads:[[-2.725,-0.75],[2.725,-0.75],[-2.725,0.75],[2.725,0.75]],padW:1.35,padH:0.82,backOnly:true,hole:{w:3.4,h:3.0,shape:'rectangulo'}}
 };
 const rgbKey=c=>c.side==='B'&&!c.out?'sk6812e':(RGB_PKGS[c.pkg]&&!RGB_PKGS[c.pkg].backOnly?c.pkg:'ws2020');
+/* agujero de un LED de montaje inverso (derivado): {ref,x,y,w,h,shape} o null */
+function revHole(c){ if(!((c.kind==='led'||c.kind==='rgb')&&c.side==='B'&&!c.out)) return null; const h=(c.kind==='led'?LED_PKGS[c.pkg]:RGB_PKGS[c.pkg]||{}).hole; return h?{ref:c.ref,x:c.x,y:c.y,w:h.w,h:h.h,shape:h.shape}:null; }
+function holePoly(h,grow=0){ const a=h.w/2+grow,b=h.h/2+grow; if(h.shape==='ovalo') return ovalPts(h.x,h.y,a,b); return [[h.x-a,h.y-b],[h.x+a,h.y-b],[h.x+a,h.y+b],[h.x-a,h.y+b]]; }
+function ovalPts(x,y,a,b){ const r=Math.min(a,b),dx=a-r,dy=b-r,pts=[]; const arc=(cx,cy,t0)=>{ for(let k=0;k<=8;k++){ const t=t0+Math.PI*k/8; pts.push([r3(cx+r*Math.cos(t)),r3(cy+r*Math.sin(t))]); } };
+  if(dy>=dx){ arc(x,y-dy,Math.PI); arc(x,y+dy,0); } else { arc(x+dx,y,-Math.PI/2); arc(x-dx,y,Math.PI/2); } return pts; }
 function rgbFront(){ const o={}; Object.entries(RGB_PKGS).forEach(([k,v])=>{ if(!v.backOnly) o[k]=v; }); return o; }
 function rgbBack(){ const o={}; Object.entries(RGB_PKGS).forEach(([k,v])=>{ if(v.backOnly) o[k]=v; }); return o; }
 const ledVfKey=(pkg,vf)=>LED_PKGS[pkg]&&LED_PKGS[pkg].vfs?(LED_PKGS[pkg].vfs[vf]?vf:'3'):(vf in LED_VF?vf:'auto');
@@ -987,7 +993,12 @@ function derive(){
     if(c.drv) warns.push({lv:'info',t:`${c.ref} usa ${c.I} mA: lo enciende un MOSFET AO3400A, porque una pata del microcontrolador entrega hasta 20 mA.`});
     if(c.I>=100) warns.push({lv:'info',t:`${c.ref} disipa ~${fmt(c.Vf*c.I/1000,2)} W: deja cobre alrededor de sus pads para que se enfríe.`}); });
   const wins=comps.filter(c=>c.kind==='win');
-  comps.filter(c=>(c.kind==='led'||c.kind==='rgb')&&c.side==='B'&&!c.out).forEach(c=>{ if(!wins.some(w=>winHit(w,c.x,c.y))) warns.push({lv:'warn',t:`La luz de ${c.ref} (reverso) no se verá: no hay una ventana sin cobre encima. Agrégala con «Ventana translúcida» tocando el dibujo sobre el LED.`}); });
+  const ledHoles=comps.map(revHole).filter(Boolean);
+  ledHoles.forEach(h=>{ if(holePoly(h,0.4).some(([x,y])=>!insideBoard(x,y))) warns.push({lv:'crit',t:`El agujero de ${h.ref} (montaje inverso) toca el borde de la placa: muévelo hacia adentro.`}); });
+  { const noWin=ledHoles.filter(h=>!wins.some(w=>winHit(w,h.x,h.y))).map(h=>h.ref);
+    if(ledHoles.length) warns.push({lv:'info',t:`Los LEDs de montaje inverso (${ledHoles.map(h=>h.ref).join(', ')}) llevan la lente metida en un agujero de la placa y la luz sale por ahí.${noWin.length?` Para un halo difuso alrededor, agrega una «Ventana translúcida» sobre ${noWin.join(', ')}: sin máscara en ambas caras la fibra reparte la luz.`:''}`});
+    if(!fab&&ledHoles.length) warns.push({lv:'info',t:'En la Z1 (soldado a mano) puedes usar un LED 1206 común de lente transparente dado vuelta, con la lente en el agujero. Para ensamblado automático en fábrica usa la pieza de montaje inverso.'});
+    if(fab) comps.filter(c=>c.kind==='led'&&c.side==='B'&&!c.out&&!ledLcsc(c)).forEach(c=>warns.push({lv:'warn',t:`No hay LED 1206 de montaje inverso ${LED_COLORS[c.color].label.toLowerCase()} con stock en JLC (sí rojo, verde y azul). Para ${c.ref} cambia el color o usa el RGB SK6812MINI-E.`})); }
   wins.forEach(w=>{
     const tz=comps.filter(c=>c.kind==='termo'&&c.zone&&winHit(w,c.zone.x+c.zone.w/2,c.zone.y+c.zone.h/2)).map(c=>c.ref); if(tz.length) warns.push({lv:'warn',t:`La ventana ${w.ref} cae sobre la zona termocrómica ${tz.join(', ')}: sin cobre el calefactor no funciona ahí. Usa formas distintas para cada efecto.`});
     const under=parts.filter(p=>winHit(w,p.x,p.y)).map(p=>p.ref); if(under.length) warns.push({lv:'info',t:`${under.join(', ')} ${under.length>1?'quedan':'queda'} detrás de la ventana ${w.ref} y ${under.length>1?'taparían':'taparía'} la luz. Es provisional: en el pedido la ventana es zona prohibida y KiCad ${under.length>1?'las mueve':'la mueve'}.`});
@@ -1056,7 +1067,7 @@ function derive(){
   }
   if(!warns.some(w=>w.lv!=='info')&&comps.length) warns.unshift({lv:'ok',t:'Sin problemas de energía ni de tamaño.'});
   parts.forEach(p=>{ p.free=true; });
-  return {inId,IN,chg,timer,timer2,boost,B0,movables,HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus};
+  return {inId,IN,chg,timer,timer2,boost,B0,movables,HB,mounts,mountKey,minutes,mcuId:mcuId||'ninguno',mcuAuto,pinsReq,M,W,H,fab,P,mount,tw,comps,needMCU,B,bk,auto,avg,peak,hours,parts,tracksF,tracksB,vias,holes,weight,warns,ctr,heatPeak,hub,batPlus,ledHoles};
 }
 
 /* ---------- Dibujo ---------- */
@@ -1166,9 +1177,10 @@ function drawComps(Dv){ const g=$('#compLayer'); g.innerHTML=''; SIM.glow.clear(
       if(S.view==='capas') label(g,c.x,c.y,c.ref,1.2); return; }
     const isB=(c.kind==='led'||c.kind==='rgb')&&c.side==='B';
     if(S.view==='back'&&!isB) return;
-    if(S.view!=='back'&&isB){ const lit=!c.out&&Dv.comps.some(w=>w.kind==='win'&&winHit(w,c.x,c.y)); const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
+    if(S.view!=='back'&&isB){ const lit=!c.out&&(!!revHole(c)||Dv.comps.some(w=>w.kind==='win'&&winHit(w,c.x,c.y))); const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
       const col=c.kind==='led'?LED_COLORS[c.color].hex:'#ff70c0'; if(lit) SIM.glow.set(c.id,el('circle',{r:5,fill:col,filter:'url(#glow)',opacity:0.35},gg));
-      el('circle',{r:2.2,fill:'none',stroke:lit||c.out?'#efe9dc':'#ff8a7a','stroke-width':0.18,'stroke-dasharray':'0.5 0.45',opacity:0.85},gg); if(S.sel===c.id) el('circle',{r:3,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:2.6,fill:'transparent'},gg);
+      const hh=revHole(c); if(hh){ const hp=holePoly({...hh,x:0,y:0}); el('path',{d:'M'+hp.map(q=>r3(q[0])+' '+r3(q[1])).join('L')+'Z',fill:'#141210',stroke:'#5b544a','stroke-width':0.08},gg); SIM.lens.set(c.id,el('path',{d:'M'+holePoly({...hh,x:0,y:0},-0.25).map(q=>r3(q[0])+' '+r3(q[1])).join('L')+'Z',fill:col,'fill-opacity':0.15},gg)); }
+      el('circle',{r:2.2,fill:'none',stroke:hh||lit||c.out?'#efe9dc':'#ff8a7a','stroke-width':0.18,'stroke-dasharray':'0.5 0.45',opacity:0.85},gg); if(S.sel===c.id) el('circle',{r:3,fill:'none',stroke:'#ffb27a','stroke-width':0.3,'stroke-dasharray':'0.8 0.5'},gg); el('circle',{r:2.6,fill:'transparent'},gg);
       if(S.view==='capas') label(gg,0,-3,c.ref+(c.out?' (reverso, hacia afuera)':' (reverso)'),1.1); return; }
     const gg=el('g',{'data-comp':c.id,class:'comp',transform:`translate(${r3(c.x)} ${r3(c.y)})`},g);
     if(c.kind==='led'){ const pk=LED_PKGS[c.pkg],col=LED_COLORS[c.color].hex; const sz=pk.d||pk.w;
@@ -1514,7 +1526,7 @@ function makePedido(){ render(); const d=D,B=d.B,M=d.M;
     if(c.kind==='led'){ o.valor=`${LED_PKGS[c.pkg].label} ${LED_COLORS[c.color].label.toLowerCase()}`; o.lcsc=ledLcsc(c); if(c.side==='B'||!LED_PKGS[c.pkg].fp.startsWith('LED_')) o.huella=LED_PKGS[c.pkg].fp; if(LED_PKGS[c.pkg].vfs) o.valor+=' '+LED_PKGS[c.pkg].vfs[c.vf].mpn; o.funcion={control:c.beh==='fijo'?'fijo':'mcu',comportamiento:c.beh,color:c.color,corriente_ma:c.I,voltaje_v:r3(c.Vf),resistencia_ohm:c.R,resistencia_encapsulado:resPkg(c.Rw||0).lbl}; if(c.drv) o.funcion.driver='AO3400A'; }
     if(c.kind==='led'&&c.grp){ o.funcion.control='temporizador'; o.funcion.salida=c.grp; o.funcion.polaridad=(c.grp==='B'&&d.M.timer===1)?'enciende_en_bajo':'enciende_en_alto'; }
     if(c.kind==='rgb'){ const rp=RGB_PKGS[c.pkg]; o.valor='LED RGB '+rp.mpn+(rp.backOnly?' (montaje inverso)':''); o.lcsc=rp.lcsc; o.huella=rp.fp; o.funcion={control:'mcu',efecto:c.beh,corriente_ma:rp.mA,voltaje_min_v:rp.vmin}; }
-    if((c.kind==='led'||c.kind==='rgb')&&c.side==='B'){ o.funcion.luz=c.out?'hacia_afuera':'atraviesa_fibra'; if(c.out) o.valor+=' (reverso, luz hacia afuera)'; }
+    if((c.kind==='led'||c.kind==='rgb')&&c.side==='B'){ o.funcion.luz=c.out?'hacia_afuera':'atraviesa_fibra'; if(c.out) o.valor+=' (reverso, luz hacia afuera)'; const hh=revHole(c); if(hh) o.funcion.agujero_mm={ancho:hh.w,alto:hh.h,forma:hh.shape}; }
     if(c.kind==='touch'){ o.valor='Pad de toque Ø4 mm (cobre)'; o.funcion={control:'mcu'}; }
     if(c.kind==='button'){ o.valor='Pulsador SMD PTS810'; o.funcion={control:c.action==='modo'?'mcu':'energia',accion:c.action}; }
     if(c.kind==='termo'){ o.valor='Zona termocrómica · '+PIGMENTS[c.pigment].label; o.funcion={control:'mcu',pigmento:c.pigment,activacion:c.act,calefactor:c.heater,n_resistencias:c.nH||0,resistencia_ohm:r3(c.Rh||0),potencia_w:r3(c.heatP||0),corriente_ma:Math.round(c.heatI||0)};
@@ -1701,7 +1713,7 @@ function collectPads(d){ const P=[]; const R=(x,y,w,h,layer,ex)=>P.push(Object.a
   d.comps.forEach(c=>{
     const L=c.side==='B'?'B':'F';
     if(c.kind==='led'){ const pk=LED_PKGS[c.pkg]; if(pk.tht){ C(c.x-1.27,c.y,1.8,'both',{drill:0.9}); C(c.x+1.27,c.y,1.8,'both',{drill:0.9}); } else { const [pw,ph,off]=pk.pad||[1.0,1.4,0.95]; R(c.x-off,c.y,pw,ph,L); R(c.x+off,c.y,pw,ph,L); } }
-    if(c.kind==='rgb'){ const rp=RGB_PKGS[c.pkg]; if(rp.tht) rp.pads.forEach(([dx,dy])=>C(c.x+dx,c.y+dy,1.1,'both',{drill:0.7})); else rp.pads.forEach(([dx,dy])=>R(c.x+dx,c.y+dy,rp.padW,Math.min(0.6,rp.padW),L)); }
+    if(c.kind==='rgb'){ const rp=RGB_PKGS[c.pkg]; if(rp.tht) rp.pads.forEach(([dx,dy])=>C(c.x+dx,c.y+dy,1.1,'both',{drill:0.7})); else rp.pads.forEach(([dx,dy])=>R(c.x+dx,c.y+dy,rp.padW,rp.padH||Math.min(0.6,rp.padW),L)); }
     if(c.kind==='touch') C(c.x,c.y,(S.product==='badge'?3.6:2.6)*2,'F');
     if(c.kind==='button') [[-2.1,-1.2],[2.1,-1.2],[-2.1,1.2],[2.1,1.2]].forEach(([dx,dy])=>R(c.x+dx,c.y+dy,1.0,0.8,'B'));
   });
@@ -1761,7 +1773,8 @@ function generateGerbers(){
     bP.filter(p=>!p.via).forEach(p=>flash(bm,p,0.1));
     paintArt(fs,geo,light,false); fs.polarity('C'); termoDraw(fs,0.4); winDraw(fs,w=>!w.silk); fs.polarity('D'); winHoles(fs,w=>!w.silk); fs.polarity('C'); fP.forEach(p=>flash(fs,p,0.3)); fs.polarity('D'); }
   else { fm.region(poly); bm.region(poly); }
-  edge.line(poly,0.1,true);
+  edge.line(poly,0.1,true); (d.ledHoles||[]).forEach(h=>{ const hp=holePoly(h); edge.line(hp,0.1,true);
+    fcu.polarity('C'); fcu.region(holePoly(h,0.3)); fcu.polarity('D'); if(fab){ fs.polarity('C'); fs.region(holePoly(h,0.3)); fs.polarity('D'); } });
   const files=[{filename:`${pre}-F_Cu.gtl`,gerber:fcu.toString()},{filename:`${pre}-B_Cu.gbl`,gerber:bcu.toString()},{filename:`${pre}-F_Mask.gts`,gerber:fm.toString()},{filename:`${pre}-B_Mask.gbs`,gerber:bm.toString()}];
   if(fab) files.push({filename:`${pre}-F_Silkscreen.gto`,gerber:fs.toString()});
   files.push({filename:`${pre}-Edge_Cuts.gm1`,gerber:edge.toString()},{filename:`${pre}.drl`,gerber:makeDrill(d,pads)});

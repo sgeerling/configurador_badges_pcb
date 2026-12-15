@@ -152,3 +152,8 @@ y absorbe 100 mA en bajo; NE555 ~200 mA.
 ## LEDs RGB direccionables (`rol: rgb`)
 
 Todos van en una cadena: pata del MCU → DIN del primero; DOUT → DIN del siguiente; 100 nF por LED entre VSYS y GND. La pieza trae `lcsc` y `huella`; `funcion.voltaje_min_v` es el mínimo de alimentación. Las huellas `copper-lcsc:` (WS2812E-1313, XL-0807, WS2812D-F8) se importan con `parts_import(lcsc=…)`. Los THT (WS2812D-F5/F8) tienen 4 patas a 1,27 mm: revisa el orden DOUT/VDD/GND/DIN en la hoja de datos antes de rutear.
+
+
+## LEDs de montaje inverso (`funcion.luz: "atraviesa_fibra"`)
+
+La lente va dentro de un agujero de la placa. Usa la huella del pedido (`LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm` trae el agujero como NPTH ovalado; `LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount` trae el recorte en Edge.Cuts) y comprueba que el agujero quede en el `.kicad_pcb`. Deja el arte de F.Cu/F.SilkS a ≥ 0,3 mm del agujero (`funcion.agujero_mm`). Una ventana encima es opcional: da un halo difuso alrededor. Con `funcion.luz: "hacia_afuera"` es un LED normal en la cara B, sin agujero.

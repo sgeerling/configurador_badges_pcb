@@ -21,10 +21,10 @@ module.exports = async function (t) {
 
     // LED en el reverso: no crea ventanas por su cuenta
     const r = await page.evaluate(() => { const n0 = S.comps.length; S.opt.side = 'B'; const b = elMM(ART.els[6]); addComp('led', { x: b.cx, y: b.cy }, null); render();
-      const led = D.comps.find((c) => c.kind === 'led' && c.side === 'B'); return { added: S.comps.length - n0, led: led && { x: led.x, y: led.y, ref: led.ref }, wins: D.comps.filter((c) => c.kind === 'win').length, warns: D.warns.filter((w) => /no se verá/.test(w.t)).map((w) => w.lv) }; });
+      const led = D.comps.find((c) => c.kind === 'led' && c.side === 'B'); return { added: S.comps.length - n0, led: led && { x: led.x, y: led.y, ref: led.ref }, wins: D.comps.filter((c) => c.kind === 'win').length, warns: D.warns.filter((w) => /no se verá/.test(w.t)).map((w) => w.lv), halo: D.warns.filter((w) => /agujero/.test(w.t) && /Ventana translúcida/.test(w.t)).map((w) => w.lv) }; });
     t.ok(r.led, 'backlight_led: hay un LED en el reverso');
     t.eq([r.added, r.wins], [1, 0], 'backlight_noauto: poner un LED en el reverso no inventa una ventana');
-    t.eq(r.warns, ['warn'], 'backlight_nowin: avisa que la luz no se verá');
+    t.eq([r.warns, r.halo], [[], ['info']], 'backlight_nowin: la luz sale por el agujero del LED de montaje inverso; sugiere ventana para un halo');
 
     // ventanas: superficies negras visibles y cerradas del dibujo
     await page.waitForFunction(() => Array.isArray(ART.regions), null, { timeout: 10000 });
