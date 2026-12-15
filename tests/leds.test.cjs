@@ -11,7 +11,7 @@ module.exports = async function (t) {
     await page.waitForFunction(() => GEO.poly && GEO.poly.length > 20, null, { timeout: 10000 });
     await page.click('#tools [data-v="led"]');
     const pk = await page.$$eval('#toolOpts [data-k="pkg"] option', (o) => o.map((x) => x.value));
-    t.eq(pk, ['s0402', 's0603', 's0805', 's1206', 's3030', 'tht3', 'tht5', 'tht10'], 'led_pkgs: SMD 0402/0603/0805/1206/3030 y THT 3/5/10 mm');
+    t.eq(pk, ['s0402', 's0603', 's0805', 's1206', 's3030', 'tht1_8', 'tht3', 'tht5', 'tht8', 'tht10'], 'led_pkgs: SMD 0402/0603/0805/1206/3030 y THT 1,8/3/5/8/10 mm');
     t.ok(await page.locator('#toolOpts [data-k="mA"]').count() === 1 && await page.locator('#toolOpts [data-k="vf"]').count() === 1, 'led_opts: se elige corriente y voltaje');
 
     // corrientes según el encapsulado

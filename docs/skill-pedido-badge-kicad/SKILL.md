@@ -147,3 +147,8 @@ y absorbe 100 mA en bajo; NE555 ~200 mA.
 - Vías dentro de una apertura de máscara (vientre termocrómico) causan errores de puente de máscara: sacarlas y rutear `+BATT` por la otra cara.
 - Al llevar el diseño a EasyEDA: sin PWR_FLAG; el importador de KiCad 10 pierde redes y pistas; las reglas de vías quedan cruzadas
   (aplicar "JLCPCB Capability (Two Layers Board)" en Reglas de diseño).
+
+
+## LEDs RGB direccionables (`rol: rgb`)
+
+Todos van en una cadena: pata del MCU → DIN del primero; DOUT → DIN del siguiente; 100 nF por LED entre VSYS y GND. La pieza trae `lcsc` y `huella`; `funcion.voltaje_min_v` es el mínimo de alimentación. Las huellas `copper-lcsc:` (WS2812E-1313, XL-0807, WS2812D-F8) se importan con `parts_import(lcsc=…)`. Los THT (WS2812D-F5/F8) tienen 4 patas a 1,27 mm: revisa el orden DOUT/VDD/GND/DIN en la hoja de datos antes de rutear.
