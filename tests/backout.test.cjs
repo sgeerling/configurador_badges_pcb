@@ -38,6 +38,15 @@ module.exports = async function (t) {
     t.eq(P(r.C.ref).funcion.luz, 'atraviesa_fibra', 'b_pedido: el de montaje inverso marca que la luz atraviesa la fibra');
     t.ok(validate(r.ped), 'bx_schema: ' + JSON.stringify(validate.errors && validate.errors.slice(0, 2)));
     t.ok(/LED_0805_2012Metric', 'D\d+', 'LED Azul', [\d.]+, [\d.]+, back=True/.test(r.kicad), 'bx_kicad: el script lo pone en el reverso sin decir «montaje inverso»');
+    // una ventana sobre ambos: solo ilumina el que atraviesa la fibra
+    const win = await page.evaluate(() => { const pr = elMM(ART.els[6]); const w = addComp('win', { x: pr.cx, y: pr.cy }, null); if (!w) return null;
+      const out = S.comps.find((c) => c.kind === 'led' && c.side === 'BX'); const thr = S.comps.find((c) => c.kind === 'led' && c.side === 'B');
+      const m = winMM(w); const xs = m.outer.map((p) => p[0]), ys = m.outer.map((p) => p[1]); const ins = [];
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.25) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.25) if (inRegion(x, y, m.outer, m.holes)) ins.push([x, y]);
+      const p = ins[Math.floor(ins.length / 2)]; out.u = thr.u = p[0] / GEO.W; out.v = thr.v = p[1] / GEO.H; render();
+      const ref = (o) => D.comps.find((x) => x.id === o.id).ref;
+      return { out: ref(out), thr: ref(thr), il: JSON.parse(makePedido()).ventanas.flatMap((v) => v.ilumina) }; });
+    t.ok(win && win.il.includes(win.thr) && !win.il.includes(win.out), 'bx_ventana: ilumina solo al LED que atraviesa la fibra ' + JSON.stringify(win));
     t.eq(errors.length, 0, 'sin errores de página: ' + errors.join(' | '));
   } finally {
     await browser.close();
